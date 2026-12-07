@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Microsoft Store version, browser:** while the one-time PowerShell step for the browser
+  integration is still missing, the main window says so and opens the right settings page. The
+  step itself says to open PowerShell from the Start menu and to restart the browser afterwards.
+- **Help and support:** Settings > General has a link to the support form on the website.
+
 ## 0.4.1
 
 - **YubiKey, explained:** the YubiKey row shows what it is for and has a "Check YubiKey" button

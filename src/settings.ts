@@ -136,7 +136,7 @@ export type Setting =
   | ({ key: PrefKey; type: 'number'; min: number; max: number; unit: 's' | 'ms' | 'min' | 'd' | '%' | ''; step?: number; presets?: number[]; never?: PrefKey | number } & Common)
   | ({ key: PrefKey; type: 'select'; options: string[] } & Common)
   | { key: 'sshStatus' | 'sshAuthSockCurrent' | 'skProviderCurrent' | 'ksFingerprint'; type: 'info'; value: string; platform?: Platform; advanced?: boolean }
-  | { key: 'reset' | 'import' | 'export' | 'updateNow' | 'layoutReset' | 'ksGenerate' | 'bwConnect' | 'vwConnect'; type: 'action'; planned?: boolean; wip?: boolean; advanced?: boolean };
+  | { key: 'reset' | 'import' | 'export' | 'updateNow' | 'support' | 'layoutReset' | 'ksGenerate' | 'bwConnect' | 'vwConnect'; type: 'action'; planned?: boolean; wip?: boolean; advanced?: boolean };
 
 export type Platform = 'windows' | 'linux-mac';
 export interface Group { id: string; items: Setting[] }
@@ -175,6 +175,7 @@ export const SECTIONS: Section[] = [
           { key: 'updateBeta', type: 'toggle', advanced: true },
         ],
       },
+      { id: 'help', items: [{ key: 'support', type: 'action' }] },
       {
         id: 'ssh', items: [
           { key: 'sshEnabled', type: 'toggle', advanced: true },

@@ -240,10 +240,28 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
   useDialogA11y();
   const lockNow = useCallback(async () => { if (!(await onLock())) notify(t.lockFailed, true); }, [onLock, notify, t.lockFailed]);
   const [page, setPage] = useState<'vault' | 'settings'>('vault');
+  const [settingsSection, setSettingsSection] = useState<string | undefined>();
+  const openSettings = useCallback((section?: string) => { setSettingsSection(section); setPage('settings'); }, []);
   // the line above the footer only when the menu list actually scrolls
   const [navRef, navScrolls] = useScrolls();
   const { isNarrow, rail, setRail, resizing, zoom, drawerCol, listW, dragDrawer, dragList, endDrag, resetDrawer, resetList } = useColumns(settings, onSettings);
   const ts = settingsStrings[settings.lang];
+  // Store version: the browsers only find the app after the user ran the PowerShell lines in the
+  // browser settings once. Easy to miss there, so the main window says so while they are pending.
+  const browserKey = [settings.browserEnabled, settings.bUpdateManifests, settings.bChrome, settings.bChromium, settings.bEdge,
+    settings.bBrave, settings.bVivaldi, settings.bFirefox, settings.bTor, settings.bCustomProxy, settings.bProxyPath].join();
+  useEffect(() => {
+    if (!settings.browserEnabled || page !== 'vault') return;
+    let gone = false;
+    // after the backend wrote the manifests for the current settings
+    const id = setTimeout(async () => {
+      try {
+        if (!(await backend.packaged()) || !(await backend.browserRegisterCommand()) || gone) return;
+        notify(ts.ui.storeRegNotice, false, { label: ts.ui.storeRegSetup, run: () => openSettings('browser') }, t.close);
+      } catch { /* not shown */ }
+    }, 1500);
+    return () => { gone = true; clearTimeout(id); };
+  }, [browserKey, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // clear search query after it sat untouched
   useEffect(() => {
@@ -453,7 +471,7 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
       { id: 'trash', icon: 'delete', label: t.actTrash, run: close(() => selectVault(TRASH)) },
       { id: 'import', icon: 'upload_file', label: t.importItems, run: close(() => setImportFor(targetVault)) },
       { id: 'theme', icon: 'contrast', label: t.actTheme, run: close(() => toggleTheme()) },
-      { id: 'settings', icon: 'settings', label: t.actSettings, run: close(() => setPage('settings')) },
+      { id: 'settings', icon: 'settings', label: t.actSettings, run: close(() => openSettings()) },
       { id: 'lock', icon: 'lock', label: t.actLock, run: close(lockNow) },
     ];
     const entries: PaletteItem[] = allItems.filter(i => !i.trashed && !i.id.startsWith('new:')).map(i => ({
@@ -538,7 +556,7 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
       <>
         <Suspense fallback={null}>
           <SettingsPage t={t} prefs={settings} onChange={onSettings} onBack={() => setPage('vault')} onSnack={notify}
-            update={update} onCheckUpdate={checkUpdate} onInstallUpdate={installUpdate} />
+            update={update} onCheckUpdate={checkUpdate} onInstallUpdate={installUpdate} initialSection={settingsSection} />
         </Suspense>
         {snackbar}
       </>
@@ -611,7 +629,7 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
             name={t.trash} count={items.filter(i => i.trashed).length} />
         </nav>
         <div className={'drawer-foot' + (navScrolls ? ' divided' : '')}>
-          <button className="icon-btn" title={ts.ui.settings} aria-label={ts.ui.settings} onClick={() => setPage('settings')}>
+          <button className="icon-btn" title={ts.ui.settings} aria-label={ts.ui.settings} onClick={() => openSettings()}>
             <Icon n="settings" />
           </button>
           <button className="icon-btn" title={t.lock} aria-label={t.lock} onClick={lockNow}><Icon n="lock" /></button>

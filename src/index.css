@@ -1026,6 +1026,8 @@ kbd {
 .snack-action { margin-left: 8px; font-weight: 700; color: var(--primary-container); padding: 4px 8px; border-radius: var(--r-s); }
 :root[data-theme='light'] .snack-action { color: var(--primary-container); }
 .snack-action:hover { background: rgb(255 255 255 / .1); }
+.snack-close { display: grid; place-items: center; margin-left: 2px; padding: 4px; border-radius: var(--r-full); color: inherit; opacity: .8; }
+.snack-close:hover { background: rgb(255 255 255 / .1); opacity: 1; }
 .bulk { padding: clamp(16px, 4vw, 40px); display: grid; gap: 18px; align-content: start; max-width: 560px; }
 .bulk-head { display: flex; align-items: center; gap: 14px; font-size: 22px; }
 .bulk-count { min-width: 56px; height: 56px; padding: 0 12px; display: grid; place-items: center; border-radius: var(--r-l); background: var(--primary-container); color: var(--on-primary-container); font-size: 26px; font-weight: 800; }

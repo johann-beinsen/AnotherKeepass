@@ -7,17 +7,20 @@ import { LANGS, type Strings } from './i18n';
 
 import { Icon } from './Icon';
 import { backend } from './backend';
+import { openExternal } from './open';
 import { SCHEMES, colorsOf, contrast, prefersDark, resolveTheme, type Colors, type Mode } from './schemes';
 import { type UpdateState } from './useUpdates';
 
 const SCHEMA = new Map(SECTIONS.flatMap(s => s.groups.flatMap(g => g.items)).map(i => [i.key, i] as const));
 
-export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, update, onCheckUpdate, onInstallUpdate }: {
+export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, update, onCheckUpdate, onInstallUpdate, initialSection }: {
   t: Strings; prefs: Prefs; onChange: (p: Prefs) => void; onBack: () => void; onSnack: (msg: string, error?: boolean) => void;
   update: UpdateState | null; onCheckUpdate: (manual: boolean) => Promise<UpdateState | null>; onInstallUpdate: () => void;
+  /** section to open first (the start notice of the Store version opens 'browser') */
+  initialSection?: string;
 }) {
   const ts = settingsStrings[prefs.lang];
-  const [section, setSection] = useState(SECTIONS[0].id);
+  const [section, setSection] = useState(initialSection ?? SECTIONS[0].id);
   const [confirmReset, setConfirmReset] = useState(false);
   const [query, setQuery] = useState('');
   // live SSH agent status for the SSH section
@@ -127,6 +130,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     else if (key === 'import') fileInput.current?.click();
     else if (key === 'reset') setConfirmReset(true);
     else if (key === 'layoutReset') { onChange({ ...prefs, drawerWidth: DEFAULTS.drawerWidth, listWidth: DEFAULTS.listWidth }); onSnack(ts.ui.layoutDone); }
+    else if (key === 'support') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? '' : 'en/'}#support`);
     else if (key === 'updateNow' && update) onInstallUpdate();
     else if (key === 'updateNow') onCheckUpdate(true)
       .then(u => onSnack(u ? (u.ready ? t.updateReady : t.updateAvailable).replace('{v}', u.version) : t.updateNone))
@@ -302,7 +306,7 @@ function Row({ s, ts, prefs, disabled, set, patch, onAction, t, ssh, button, qui
           <button className='wip-btn' disabled><Icon n={s.key === 'bwConnect' ? 'cloud' : 'dns'} />{label}<span className='pill'>{ts.ui.wip}</span></button>
         ) : (
           <button className={'btn ' + (s.key === 'reset' ? 'outlined' : 'tonal')} onClick={() => onAction(s.key)}>
-            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? label}
+            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', support: 'open_in_new', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? (s.key === 'support' ? ts.ui.supportOpen : label)}
           </button>
         )}
       </div>
