@@ -45,6 +45,10 @@ the Store), so this is the version most people run.
   pages always send their own origin); the dialog for the first connection shows which
   extension asks. Messages are encrypted like the pipe's. Another program of the same user
   could pretend to be an extension; it would still need your approval, as with the pipe.
+  "Allow all" in the access dialog lets one connection get every matching login without
+  asking; Settings > Browser > "Disconnect all browsers" takes that back. In web pages the
+  extension's list sits in a closed shadow root in the top layer, reacts only to real clicks
+  and keys, and receives a password only for the login you pick.
 - **Account data** (Vaultwarden tokens) is encrypted with Windows DPAPI for your user.
   The master password is never stored. Windows Hello quick unlock keeps the key only in
   memory, never in a file; turning the option off or quitting forgets it.

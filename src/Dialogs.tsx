@@ -85,7 +85,8 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
 }) {
   const [name, setName] = useState(() => 'browser-' + new Date().toISOString().slice(0, 10));
   const [allow, setAllow] = useState<string[]>(ask.kind === 'access' ? ask.entries.map(e => e.uuid) : []);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [trustAll, setTrustAll] = useState(false);
   // The window jumps to the front when a page asks. A key press meant for another window must not
   // approve anything: the approving buttons wake up a moment later, and focus starts on "deny".
   const [armed, setArmed] = useState(false);
@@ -97,13 +98,15 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
       <div className="dialog browser-ask" role="alertdialog" data-own-escape aria-label={t.brAccessTitle}
         onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); deny(); } }}>
         {ask.kind === 'associate' && (
-          <form onSubmit={e => { e.preventDefault(); if (name.trim()) onAnswer({ name: name.trim() }); }} className="browser-ask-form">
+          <form onSubmit={e => { e.preventDefault(); if (name.trim()) onAnswer({ name: name.trim(), trustAll }); }} className="browser-ask-form">
             <h3><Icon n="extension" />{t.brAssocTitle}</h3>
             <p className="dialog-body">{t.brAssocBody}</p>
             {ask.origin && <p className="dialog-body">{t.brAssocFrom}: <code>{ask.origin}</code></p>}
             <label className="textfield"><Icon n="badge" />
               <input value={name} onChange={e => setName(e.target.value)} aria-label={t.brAssocName} placeholder={t.brAssocName} />
             </label>
+            <label className="opt"><span className="browser-ask-entry"><b>{t.brTrustAll}</b><small>{t.brTrustAllHint}</small></span>
+              <input className="switch" type="checkbox" checked={trustAll} onChange={e => setTrustAll(e.target.checked)} /></label>
             <div className="row">
               <button type="button" className="btn text" autoFocus onClick={deny}>{t.brDeny}</button>
               <button type="submit" className="btn filled" disabled={!armed || !name.trim()}><Icon n="link" />{t.brAllowSave}</button>
@@ -126,6 +129,8 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
             <label className="opt">{t.brRemember}<input className="switch" type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /></label>
             <div className="row">
               <button className="btn text" autoFocus onClick={() => onAnswer({ allow: [], remember })}>{t.brDeny}</button>
+              <button className="btn tonal" disabled={!armed} title={t.brTrustAllHint}
+                onClick={() => onAnswer({ allow: ask.entries.map(e => e.uuid), remember: true, trustAll: true })}><Icon n="done_all" />{t.brAllowAll}</button>
               <button className="btn filled" disabled={!armed} onClick={() => onAnswer({ allow, remember })}><Icon n="check" />{t.brAllow}</button>
             </div>
           </>

@@ -130,6 +130,8 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     else if (key === 'import') fileInput.current?.click();
     else if (key === 'reset') setConfirmReset(true);
     else if (key === 'layoutReset') { onChange({ ...prefs, drawerWidth: DEFAULTS.drawerWidth, listWidth: DEFAULTS.listWidth }); onSnack(ts.ui.layoutDone); }
+    else if (key === 'browserForget') backend.browserForget()
+      .then(n => onSnack(ts.ui.browserForgotten.replace('{n}', String(n)))).catch(() => onSnack(ts.ui.browserForgotten.replace('{n}', '0'), true));
     else if (key === 'support') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? '' : 'en/'}#support`);
     else if (key === 'updateNow' && update) onInstallUpdate();
     else if (key === 'updateNow') onCheckUpdate(true)
@@ -306,7 +308,7 @@ function Row({ s, ts, prefs, disabled, set, patch, onAction, t, ssh, button, qui
           <button className='wip-btn' disabled><Icon n={s.key === 'bwConnect' ? 'cloud' : 'dns'} />{label}<span className='pill'>{ts.ui.wip}</span></button>
         ) : (
           <button className={'btn ' + (s.key === 'reset' ? 'outlined' : 'tonal')} onClick={() => onAction(s.key)}>
-            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', support: 'open_in_new', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? (s.key === 'support' ? ts.ui.supportOpen : label)}
+            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', support: 'open_in_new', browserForget: 'link_off', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? (s.key === 'support' ? ts.ui.supportOpen : label)}
           </button>
         )}
       </div>

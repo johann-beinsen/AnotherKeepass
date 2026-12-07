@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Allow all:** the access dialog has an "Allow all" button, and the connection dialog a
+  switch for it: that browser then gets every matching login on every site without asking.
+  "Remember this decision" is on by default.
+- **Disconnect all browsers:** Settings > Browser > Advanced removes all browser connections
+  (and "Allow all") of the unlocked vaults.
+- **Extension:** a list of the matching logins right in login fields ("Sign in as …"), with a
+  key button and the number of logins; arrow keys and Enter work too. The popup asks once for
+  access to all websites when the browser has not granted it yet.
+
 ## 0.5.0
 
 - **Own browser extension (preview):** `extension/` holds a first AnotherKeepass extension for

@@ -15,7 +15,13 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
     let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let mut map = host.vaults().0.lock().map_err(|_| E_ASSOCIATION_FAILED)?;
     let v = map.get_mut(&vid).ok_or(E_DB_NOT_OPENED)?;
-    v.db_mut().meta.custom_data.insert(format!("{ASSOC_PREFIX}{name}"), cd_item(id_key));
+    let cd = &mut v.db_mut().meta.custom_data;
+    cd.insert(format!("{ASSOC_PREFIX}{name}"), cd_item(id_key));
+    if answer["trustAll"].as_bool() == Some(true) {
+        cd.insert(format!("{TRUST_PREFIX}{name}"), cd_item("true".into()));
+    } else {
+        cd.remove(&format!("{TRUST_PREFIX}{name}")); // a re-used name starts without it
+    }
     save_and_notify(host, &vid, v)?;
     s.associated = true;
     s.vaults.insert(vid.clone());
@@ -169,6 +175,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
         let map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
         for vid in &vault_ids {
             let Some(v) = map.get(vid) else { continue };
+            let trust_all = trusted(v, &matching_ids(v, &keys));
             let db = v.db();
             let bin = db.recycle_bin().map(|g| g.id());
             for e in db.iter_all_entries() {
@@ -196,7 +203,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
                 let st = entry_settings(&e);
                 let perm = if host_in(&st, "Deny", &page.host) {
                     Some(false)
-                } else if host_in(&st, "Allow", &page.host) || prefs.no_access_confirm || basic_auth_ok {
+                } else if host_in(&st, "Allow", &page.host) || trust_all || prefs.no_access_confirm || basic_auth_ok {
                     Some(true)
                 } else {
                     None
@@ -225,6 +232,23 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
             .map(|a| a.iter().filter_map(|u| u.as_str().map(String::from)).collect())
             .unwrap_or_default();
         let remember = answer.as_ref().and_then(|a| a["remember"].as_bool()).unwrap_or(false);
+        // "allow everything for this connection": every site, from now on
+        if answer.as_ref().and_then(|a| a["trustAll"].as_bool()) == Some(true) {
+            let mut map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
+            for vid in &vault_ids {
+                let Some(v) = map.get_mut(vid) else { continue };
+                let ids = matching_ids(v, &keys);
+                for id in &ids {
+                    v.db_mut().meta.custom_data.insert(format!("{TRUST_PREFIX}{id}"), cd_item("true".into()));
+                }
+                if !ids.is_empty() {
+                    let _ = save_and_notify(host, vid, v);
+                }
+            }
+            for f in found.iter_mut().filter(|f| f.3.is_none()) {
+                f.3 = Some(true);
+            }
+        }
         for f in found.iter_mut().filter(|f| f.3.is_none()) {
             f.3 = Some(allowed.contains(&uuid_hex(f.1.uuid())));
         }

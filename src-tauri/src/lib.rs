@@ -119,6 +119,7 @@ pub fn run() {
             autotype::autotype_perform,
             autotype::autotype_entry,
             browser_server::browser_answer,
+            browser_server::browser_forget,
             browser_server::browser_set_active,
             browser_server::browsers_detected,
             browser_server::browser_register_command,

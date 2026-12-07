@@ -58,5 +58,14 @@
   },
   "noFields": {
     "message": "No se encontraron campos de inicio de sesión en esta página."
+  },
+  "signInAs": {
+    "message": "Iniciar sesión como …"
+  },
+  "allSites": {
+    "message": "Para la lista en los campos de inicio de sesión, la extensión necesita acceso a todos los sitios."
+  },
+  "allSitesBtn": {
+    "message": "Permitir en todos los sitios"
   }
 }

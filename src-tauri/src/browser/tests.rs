@@ -262,3 +262,62 @@ fn hash_matches_keepassxc_formula() {
     assert_eq!(db_hash(&db), expected);
     assert_eq!(db.root().id().uuid().simple().to_string().len(), 32);
 }
+
+/// TestHost whose access answer is "allow everything for this connection" (nothing ticked).
+struct TrustHost(TestHost);
+
+impl Host for TrustHost {
+    fn vaults(&self) -> &Vaults {
+        self.0.vaults()
+    }
+    fn prefs(&self) -> BrowserPrefs {
+        self.0.prefs()
+    }
+    fn active_vault(&self) -> Option<String> {
+        None
+    }
+    fn ask(&self, ask: Ask) -> Option<Value> {
+        match ask {
+            Ask::Access { .. } => Some(json!({ "allow": [], "remember": false, "trustAll": true })),
+            other => self.0.ask(other),
+        }
+    }
+    fn vault_changed(&self, _dto: VaultDto) {}
+    fn lock_all(&self) {}
+    fn show_window(&self) {}
+    fn autotype_search(&self, _search: &str) {}
+}
+
+#[test]
+fn trust_all_connection_then_forget() {
+    let (vaults, vid) = test_vault();
+    let host = TrustHost(TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: false });
+    let mut s = Session::default();
+    let mut c = Client { secret: SecretKey::generate(&mut OsRng), host_pk: None };
+    let client_pk = B64.encode(c.secret.public_key().as_bytes());
+    let n = SalsaBox::generate_nonce(&mut OsRng);
+    let r = handle(&host, &mut s, &json!({ "action": "change-public-keys", "publicKey": client_pk, "nonce": B64.encode(n) }));
+    c.host_pk = Some(PublicKey::from_slice(&B64.decode(r["publicKey"].as_str().unwrap()).unwrap()).unwrap());
+    let id_key = B64.encode(SecretKey::generate(&mut OsRng).public_key().as_bytes());
+    assert_eq!(c.call(&host, &mut s, "associate", json!({ "key": client_pk, "idKey": id_key }))["success"], "true");
+    let keys = json!([{ "id": "test-browser", "key": id_key }]);
+
+    // the answer trusts the connection: logins come although no entry was ticked
+    let logins = c.call(&host, &mut s, "get-logins", json!({ "url": "https://github.com", "keys": keys }));
+    assert_eq!(logins["entries"][0]["login"], "octo");
+    let trust = cd_string(host.vaults().0.lock().unwrap()[&vid].db().meta.custom_data.get("AKP_BROWSER_TRUST_test-browser"));
+    assert_eq!(trust.as_deref(), Some("true"));
+    // another site: no question any more (a TestHost would deny it)
+    let host2 = TestHost { vaults: Vaults::default(), prefs: host.prefs(), answer_access: false };
+    std::mem::swap(&mut *host2.vaults.0.lock().unwrap(), &mut *host.vaults().0.lock().unwrap());
+    assert_eq!(c.call(&host2, &mut s, "get-logins", json!({ "url": "https://example.org", "keys": keys }))["entries"][0]["name"], "Other");
+
+    // forgetting removes the pairing and the trust; the old key no longer works
+    assert_eq!(forget_connections(&host2), 1);
+    {
+        let map = host2.vaults.0.lock().unwrap();
+        let cd = &map[&vid].db().meta.custom_data;
+        assert!(!cd.keys().any(|k| k.starts_with(ASSOC_PREFIX) || k.starts_with(TRUST_PREFIX)));
+    }
+    assert_eq!(c.call(&host2, &mut s, "test-associate", json!({ "id": "test-browser", "key": id_key }))["errorCode"], "8");
+}

@@ -31,7 +31,16 @@ function note(text: string, ...actions: HTMLButtonElement[]) {
 }
 const button = (label: string, onclick: () => void, cls = 'btn') => el('button', { className: cls, textContent: label, onclick });
 
+const ALL_SITES = { origins: ['http://*/*', 'https://*/*'] };
+
 async function render(unlock = false) {
+  // Firefox (and Chrome when the user restricted it) starts without site access: one click
+  // grants it for good, and the list in login fields works everywhere from then on
+  if (!document.querySelector('.banner') && !(await chrome.permissions.contains(ALL_SITES))) {
+    const banner = el('div', { className: 'banner' }, el('p', { className: 'note', textContent: t('allSites') }),
+      el('div', { className: 'row' }, button(t('allSitesBtn'), async () => { if (await chrome.permissions.request(ALL_SITES)) banner.remove(); })));
+    main.before(banner);
+  }
   note(t('checking'));
   const state = await ask<State>({ type: 'state', unlock });
   if (state === 'offline') return note(t('offline'), button(t('retry'), () => render()));

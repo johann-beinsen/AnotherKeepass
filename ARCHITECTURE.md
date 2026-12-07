@@ -79,18 +79,26 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 - The WebSocket for the own extension listens on 127.0.0.1 only and accepts only
   `chrome-extension://` and `moz-extension://` origins (a web page cannot fake its origin);
   every extension still has to be approved once, and the dialog names it.
+- Account data on disk is protected with Windows DPAPI. Master passwords are never stored.
+- Not protected: the WebView itself. Anything shown on screen is in its memory while it is
+  shown.
 
 ## Own browser extension (`extension/`)
 
 Manifest V3 for Chrome, Edge and Firefox, TypeScript, built with `npm run extension` into
 `extension/dist/chrome` and `extension/dist/firefox`. `link.ts` speaks the KeePassXC-Browser
-protocol (tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`.
-Filling runs through `scripting.executeScript` with `activeTab`, so the extension has no
-access to any site until the user clicks it or presses Alt+Shift+L. It needs no registry
-entries, which is why it works the same in the Microsoft Store version.
-- Account data on disk is protected with Windows DPAPI. Master passwords are never stored.
-- Not protected: the WebView itself. Anything shown on screen is in its memory while it is
-  shown.
+protocol (tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
+needs no registry entries, which is why it works the same in the Microsoft Store version.
+
+- `popup.ts`: state, logins of the page, fill (`scripting.executeScript`) and copy.
+- `inline.ts`: content script on all http(s) pages. A key button in login fields and, on
+  focus, the list "Sign in as …" under the field. Closed shadow root, list in the top layer
+  (popover), only trusted clicks and keys pick. It gets logins without passwords; the
+  background hands out the password of the picked login only, and only to the frame that
+  fetched the list for the same URL.
+- Access per connection: "Allow all" in the app stores `AKP_BROWSER_TRUST_<name>` next to
+  `KPXC_BROWSER_<name>` in the vault; Settings > Browser > "Disconnect all browsers" removes
+  both.
 
 ## Where to start
 

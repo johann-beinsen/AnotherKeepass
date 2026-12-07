@@ -165,6 +165,12 @@ pub fn browser_answer(host: tauri::State<'_, Arc<AppHost>>, id: u64, answer: Opt
     }
 }
 
+/// Settings: forget every browser connection of the open vaults (they have to pair again).
+#[tauri::command]
+pub fn browser_forget(host: tauri::State<'_, Arc<AppHost>>) -> usize {
+    crate::browser::forget_connections(host.inner().as_ref())
+}
+
 #[tauri::command]
 pub fn browser_set_active(host: tauri::State<'_, Arc<AppHost>>, vault: Option<String>) {
     if let Ok(mut a) = host.active.lock() {

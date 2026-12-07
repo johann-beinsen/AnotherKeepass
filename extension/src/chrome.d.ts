@@ -4,12 +4,14 @@ declare namespace chrome {
   namespace runtime {
     function sendMessage(msg: unknown): Promise<unknown>;
     const onMessage: {
-      addListener(cb: (msg: never, sender: unknown, reply: (r: unknown) => void) => boolean | void): void;
+      addListener(cb: (msg: never, sender: never, reply: (r: unknown) => void) => boolean | void): void;
     };
   }
   namespace tabs {
     type Tab = { id?: number; url?: string };
-    function query(q: { active: boolean; currentWindow: boolean }): Promise<Tab[]>;
+    function query(q: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
+    function sendMessage(tabId: number, msg: unknown): Promise<unknown>;
+    const onRemoved: { addListener(cb: (tabId: number) => void): void };
   }
   namespace scripting {
     function executeScript<A extends unknown[], R>(o: { target: { tabId: number }; func: (...args: A) => R; args: A }): Promise<{ result?: R }[]>;
@@ -19,6 +21,10 @@ declare namespace chrome {
       get(key: string): Promise<Record<string, unknown>>;
       set(items: Record<string, unknown>): Promise<void>;
     };
+  }
+  namespace permissions {
+    function contains(p: { origins: string[] }): Promise<boolean>;
+    function request(p: { origins: string[] }): Promise<boolean>;
   }
   namespace commands {
     const onCommand: { addListener(cb: (command: string) => void): void };

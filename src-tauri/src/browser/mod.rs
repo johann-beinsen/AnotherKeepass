@@ -32,6 +32,8 @@ use webauthn::*;
 /// Reported to the extension; it enables features by version (2.7.x = current protocol).
 pub const PROTOCOL_VERSION: &str = "2.7.10";
 const ASSOC_PREFIX: &str = "KPXC_BROWSER_";
+/// "true" next to an association: that connection gets every matching login without asking
+const TRUST_PREFIX: &str = "AKP_BROWSER_TRUST_";
 const ENTRY_SETTINGS: &str = "KeePassXC-Browser Settings";
 const DEFAULT_GROUP: &str = "KeePassXC-Browser Passwords";
 const ADDITIONAL_URL: &str = "KP2A_URL";
@@ -336,6 +338,36 @@ fn associated_vaults(host: &dyn Host, keys: &[(String, String)]) -> Vec<String> 
         })
         .map(|(id, _)| id.clone())
         .collect()
+}
+
+/// Association names (ids) of the extension's keys that match this vault.
+fn matching_ids(v: &OpenVault, keys: &[(String, String)]) -> Vec<String> {
+    keys.iter()
+        .filter(|(id, key)| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() == Some(key))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// One of these connections may read every login of the vault without asking.
+fn trusted(v: &OpenVault, ids: &[String]) -> bool {
+    ids.iter().any(|id| cd_string(v.db().meta.custom_data.get(&format!("{TRUST_PREFIX}{id}"))).as_deref() == Some("true"))
+}
+
+/// Removes all browser connections (and their "trust all") from the open vaults; returns how many.
+pub fn forget_connections(host: &dyn Host) -> usize {
+    let Ok(mut map) = host.vaults().0.lock() else { return 0 };
+    let mut count = 0;
+    for (id, v) in map.iter_mut() {
+        let cd = &mut v.db_mut().meta.custom_data;
+        let before = cd.len();
+        let n = cd.keys().filter(|k| k.starts_with(ASSOC_PREFIX)).count();
+        cd.retain(|k, _| !k.starts_with(ASSOC_PREFIX) && !k.starts_with(TRUST_PREFIX));
+        if cd.len() != before {
+            count += n;
+            let _ = save_and_notify(host, id, v);
+        }
+    }
+    count
 }
 
 /// Vaults a client may touch by entry UUID: the ones it proved an association for.

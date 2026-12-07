@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "description": "__MSG_description__",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "default_locale": "en",
   "icons": {
     "32": "icons/32.png",
@@ -20,6 +20,23 @@
     "activeTab",
     "scripting",
     "storage"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "inline.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
   ],
   "commands": {
     "fill-login": {

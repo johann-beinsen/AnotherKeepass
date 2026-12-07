@@ -161,6 +161,8 @@ export interface Backend {
   on<T>(event: string, cb: (payload: T) => void): () => void;
   /** answer a browser-extension question (null = deny) */
   browserAnswer(id: number, answer: unknown): Promise<void>;
+  /** removes all browser connections of the open vaults; how many */
+  browserForget(): Promise<number>;
   /** vault the browser extension talks to */
   browserSetActive(vault: string | null): Promise<void>;
   trayState(unlocked: boolean, tooltip: string): Promise<void>;
@@ -245,6 +247,7 @@ const desktop: Backend = {
   autotypePerform: (vault, id, sequence) => invoke('autotype_perform', { vault, id, sequence }),
   autotypeEntry: (vault, id) => invoke('autotype_entry', { vault, id }),
   browserAnswer: (id, answer) => invoke('browser_answer', { id, answer }),
+  browserForget: () => invoke('browser_forget'),
   browserSetActive: vault => invoke('browser_set_active', { vault }),
   trayState: (unlocked, tooltip) => invoke('tray_state', { unlocked, tooltip }),
   log: (level, message) => { invoke('ui_log', { level, message }).catch(() => {}); },
@@ -452,6 +455,7 @@ const demo: Backend = {
     return () => { set.delete(cb as (payload: unknown) => void); };
   },
   browserAnswer: async () => {},
+  browserForget: async () => 0,
   browserSetActive: async () => {},
   trayState: async () => {},
   log: (level, message) => console[level](message),

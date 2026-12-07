@@ -58,5 +58,14 @@
   },
   "noFields": {
     "message": "Keine Login-Felder auf dieser Seite gefunden."
+  },
+  "signInAs": {
+    "message": "Anmelden als …"
+  },
+  "allSites": {
+    "message": "Für die Liste in Login-Feldern braucht die Erweiterung Zugriff auf alle Websites."
+  },
+  "allSitesBtn": {
+    "message": "Auf allen Websites erlauben"
   }
 }

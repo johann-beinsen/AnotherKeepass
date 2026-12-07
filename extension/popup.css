@@ -29,3 +29,4 @@ main { padding: 0 14px 14px; }
 .entry:hover, .icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .icon-btn svg { width: 18px; height: 18px; fill: currentColor; vertical-align: middle; }
+.banner { margin: 0 14px 12px; padding: 4px 12px 12px; border-radius: 12px; background: var(--surface-high); }

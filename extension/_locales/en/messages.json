@@ -58,5 +58,14 @@
   },
   "noFields": {
     "message": "No login fields found on this page."
+  },
+  "signInAs": {
+    "message": "Sign in as …"
+  },
+  "allSites": {
+    "message": "For the list in login fields, the extension needs access to all websites."
+  },
+  "allSitesBtn": {
+    "message": "Allow on all websites"
   }
 }

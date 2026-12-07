@@ -58,5 +58,14 @@
   },
   "noFields": {
     "message": "Aucun champ de connexion trouvé sur cette page."
+  },
+  "signInAs": {
+    "message": "Se connecter en tant que …"
+  },
+  "allSites": {
+    "message": "Pour la liste dans les champs de connexion, l’extension doit accéder à tous les sites."
+  },
+  "allSitesBtn": {
+    "message": "Autoriser sur tous les sites"
   }
 }
