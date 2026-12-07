@@ -18,8 +18,8 @@
 const TO = 'info@beinsen.eu';
 const SENDER_NAME = 'AnotherKeepass Support';
 const MAX_PER_HOUR = 30;          // all visitors together; protects the Gmail daily quota
-const LIMITS = { name: 100, email: 200, topic: 40, version: 40, os: 60, message: 5000 };
-const TOPICS = ['bug', 'question', 'feature', 'security', 'other'];
+const LIMITS = { subject: 120, name: 100, email: 200, topic: 40, version: 40, os: 60, message: 5000 };
+const TOPICS = { question: 'Frage', bug: 'Fehler', feature: 'Wunsch', security: 'Sicherheit', other: 'Sonstiges' };
 
 function doPost(e) {
   try {
@@ -31,7 +31,7 @@ function doPost(e) {
     const f = {};
     for (const k in LIMITS) f[k] = String(p[k] || '').trim().slice(0, LIMITS[k]);
     f.lang = p.lang === 'en' ? 'en' : 'de';
-    if (TOPICS.indexOf(f.topic) < 0) f.topic = 'other';
+    if (!TOPICS.hasOwnProperty(f.topic)) f.topic = 'other';
 
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email)) return json({ ok: false, error: 'email' });
     if (f.message.length < 10) return json({ ok: false, error: 'message' });
@@ -39,10 +39,13 @@ function doPost(e) {
     if (!underRateLimit()) return json({ ok: false, error: 'busy' });
 
     const ticket = makeTicket();
-    const subject = '[' + ticket + '] ' + f.topic + ': ' + oneLine(f.message).slice(0, 60);
+    // e.g. "[AK-261207-PD2UR] Fehler: Browser-Erweiterung verbindet sich nicht"
+    const title = oneLine(f.subject) || oneLine(f.message).slice(0, 60);
+    const subject = '[' + ticket + '] ' + TOPICS[f.topic] + ': ' + title;
     const body = [
       'Ticket:   ' + ticket,
-      'Thema:    ' + f.topic,
+      'Thema:    ' + TOPICS[f.topic],
+      'Betreff:  ' + (f.subject || '-'),
       'Name:     ' + (f.name || '-'),
       'E-Mail:   ' + f.email,
       'Version:  ' + (f.version || '-'),
