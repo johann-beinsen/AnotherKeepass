@@ -68,12 +68,16 @@ The release workflow also packs the Windows build as `AnotherKeepass_<version>_x
    `MSIX_IDENTITY_NAME` (Package/Identity/Name), `MSIX_PUBLISHER` (Package/Identity/Publisher,
    starts with `CN=`) and `MSIX_PUBLISHER_NAME` (Package/Properties/PublisherDisplayName).
 3. Make a release as above, then upload the `.msix` from the release to the Store submission.
-4. The package asks for two restricted capabilities. Explain them in the submission:
-   `runFullTrust` (a desktop app) and `unvirtualizedResources` (the browser integration writes
-   native messaging manifests and registry keys that Chrome, Edge and Firefox must see).
+4. The package asks for one restricted capability, `runFullTrust` (a desktop app). Do not add
+   `unvirtualizedResources`: the Store refused it (certification 10.6.3, November 2026).
 
 Inside the package the app turns its own updater off (the Store updates it), uses the
 package's StartupTask for "Open at login" and points browsers to its app execution alias.
+Windows redirects the package's writes to HKCU and new files in AppData into a private copy
+that browsers cannot see, and the package does not even see HKCU keys created after it was
+installed. So the native messaging manifests go to `%USERPROFILE%\.anotherkeepass`, and instead of
+writing the registry the browser settings show PowerShell lines the user runs once
+(`browser_server::register_command`); their last line notes in `registered.txt` what is set.
 
 ## License
 

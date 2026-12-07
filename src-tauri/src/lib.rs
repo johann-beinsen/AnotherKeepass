@@ -120,6 +120,7 @@ pub fn run() {
             browser_server::browser_answer,
             browser_server::browser_set_active,
             browser_server::browsers_detected,
+            browser_server::browser_register_command,
             packaged::app_packaged,
         ])
         .setup(move |app| {

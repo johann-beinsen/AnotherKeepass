@@ -41,6 +41,19 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     .filter(sec => sec.groups.length), [packaged]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = sections.find(s => s.id === section) ?? sections[0];
 
+  // Store version: Windows keeps the package from writing the browsers' registry entries, so the
+  // user runs PowerShell lines once. Asked again shortly after a change (the app applies it first).
+  const [regCmd, setRegCmd] = useState('');
+  const regShown = packaged && current.id === 'browser';
+  const loadRegCmd = () => backend.browserRegisterCommand().then(c => { setRegCmd(c); return c; });
+  const regKey = [prefs.browserEnabled, prefs.bUpdateManifests, prefs.bChrome, prefs.bChromium, prefs.bEdge, prefs.bBrave,
+    prefs.bVivaldi, prefs.bFirefox, prefs.bTor, prefs.bCustomProxy, prefs.bProxyPath].join();
+  useEffect(() => {
+    if (!regShown) return;
+    const id = setTimeout(() => { loadRegCmd().catch(() => setRegCmd('')); }, 400);
+    return () => clearTimeout(id);
+  }, [regShown, regKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // search over labels, explanations and group names in all sections
   const q = query.trim().toLowerCase();
   const results = useMemo(() => !q ? [] : sections.flatMap(sec => sec.groups.map(g => ({
@@ -181,6 +194,21 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
                 </section>
               );
             })}
+            {regShown && regCmd && (
+              <section className="set-group">
+                <span className="label">{ts.ui.storeRegTitle}</span>
+                <div className="set-card store-reg">
+                  <p className="set-hint">{ts.ui.storeRegBody}</p>
+                  <pre className="set-info">{regCmd}</pre>
+                  <div className="row">
+                    <button className="btn text" onClick={() => loadRegCmd()
+                      .then(c => { if (!c) onSnack(ts.ui.storeRegDone); }).catch(() => {})}><Icon n="refresh" />{ts.ui.storeRegCheck}</button>
+                    <button className="btn tonal" onClick={() => navigator.clipboard.writeText(regCmd + '\n')
+                      .then(() => onSnack(ts.ui.storeRegCopied)).catch(() => {})}><Icon n="content_copy" />{ts.ui.storeRegCopy}</button>
+                  </div>
+                </div>
+              </section>
+            )}
             {current.groups.some(g => g.items.some(i => i.advanced)) && (
               <section className="set-group set-adv">
                 <button className="set-adv-toggle" aria-expanded={advOpen === current.id}

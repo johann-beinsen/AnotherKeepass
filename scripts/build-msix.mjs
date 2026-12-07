@@ -34,11 +34,21 @@ copyFileSync(exe, join(stage, 'anotherkeepass.exe'));
 for (const f of ['Square150x150Logo.png', 'Square44x44Logo.png', 'StoreLogo.png']) {
   copyFileSync(join(root, 'src-tauri/icons', f), join(stage, 'Assets', f));
 }
+// taskbar, Start and Alt+Tab: without these "unplated" sizes Windows shrinks the 44px logo
+// onto a coloured tile (made from icon.png at 16–256 px)
+for (const f of readdirSync(join(root, 'msix/Assets'))) {
+  copyFileSync(join(root, 'msix/Assets', f), join(stage, 'Assets', f));
+}
 
 // makeappx from the newest installed Windows SDK
 const kits = 'C:/Program Files (x86)/Windows Kits/10/bin';
 const sdk = readdirSync(kits).filter(d => /^10\./.test(d) && existsSync(join(kits, d, 'x64/makeappx.exe'))).sort().pop();
 if (!sdk) throw new Error('makeappx.exe not found (Windows SDK)');
+// resources.pri: the index Windows uses to pick the sized/unplated logos above
+const makepri = join(kits, sdk, 'x64/makepri.exe');
+const priConfig = join(root, 'src-tauri/target/priconfig.xml');
+execFileSync(makepri, ['createconfig', '/cf', priConfig, '/dq', 'en-US_de-DE_fr-FR_es-ES', '/pv', '10.0.0', '/o'], { stdio: 'inherit' });
+execFileSync(makepri, ['new', '/pr', stage, '/cf', priConfig, '/mn', join(stage, 'AppxManifest.xml'), '/of', join(stage, 'resources.pri'), '/o'], { stdio: 'inherit' });
 const out = join(root, `src-tauri/target/AnotherKeepass_${version}_x64.msix`);
 execFileSync(join(kits, sdk, 'x64/makeappx.exe'), ['pack', '/d', stage, '/p', out, '/o'], { stdio: 'inherit' });
 console.log('msix:', out);

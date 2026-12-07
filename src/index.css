@@ -989,6 +989,10 @@ kbd {
 .ssh .row { padding-left: 54px; justify-content: flex-start; }
 .set-info.ok { color: var(--secondary); }
 .set-info.bad { color: var(--error); }
+.store-reg { gap: 12px; padding: 14px 16px; }
+.store-reg .set-hint { margin: 0; }
+.store-reg pre.set-info { margin: 0; white-space: pre; overflow-x: auto; user-select: text; }
+.store-reg .row { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ---------- KeeShare dialog ---------- */
 .share-dialog { width: min(480px, calc(100vw - 32px)); }

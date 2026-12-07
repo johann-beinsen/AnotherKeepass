@@ -16,6 +16,14 @@
 - **Close the details:** an entry's details have a close button (and Escape), and opening
   Password health shows the overview instead of the last entry.
 - **One show-password button** on the unlock screen (the browser's own one is hidden).
+- **Microsoft Store version, browser integration:** the package no longer asks for the
+  restricted `unvirtualizedResources` capability, which the Store refused. Windows therefore
+  keeps the Store app from writing the browsers' registry entries, so the browser settings show
+  lines to paste once into PowerShell (no admin rights needed). They keep an existing KeePassXC
+  entry and put it back when the integration is switched off. The manifest files are kept in
+  `%USERPROFILE%\.anotherkeepass`. The installer and AppImage versions are unchanged.
+- **Microsoft Store version, icon:** the taskbar and Start show the round icon at full size
+  instead of a small one on a dark tile.
 
 ## 0.4.0
 

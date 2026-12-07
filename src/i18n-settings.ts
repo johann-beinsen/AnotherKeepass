@@ -39,6 +39,9 @@ const en = {
     custom: "Custom",
     installedVersion: "Installed version",
     on: "On", off: "Off",
+    storeRegTitle: 'One step left (Store version)',
+    storeRegBody: 'Windows does not let Store apps change the browsers’ settings themselves. Paste these lines once into PowerShell and run them (no admin rights needed). Repeat only when new lines appear here.',
+    storeRegCopy: 'Copy commands', storeRegCopied: 'Commands copied', storeRegCheck: 'Check again', storeRegDone: 'Browser entries are up to date',
   },
   sections: {
     servers: 'Server accounts',
@@ -279,6 +282,9 @@ const de: SettingsStrings = {
     custom: "Eigener Wert",
     installedVersion: "Installierte Version",
     on: "An", off: "Aus",
+    storeRegTitle: 'Noch ein Schritt (Store-Version)',
+    storeRegBody: 'Windows lässt Store-Apps die Einstellungen der Browser nicht selbst ändern. Füge diese Zeilen einmal in PowerShell ein und führe sie aus (ohne Adminrechte). Nur wiederholen, wenn hier neue Zeilen erscheinen.',
+    storeRegCopy: 'Befehle kopieren', storeRegCopied: 'Befehle kopiert', storeRegCheck: 'Erneut prüfen', storeRegDone: 'Browser-Einträge sind aktuell',
   },
   sections: {
     servers: 'Server-Konten',
@@ -517,6 +523,9 @@ const fr: SettingsStrings = {
     custom: "Autre",
     installedVersion: "Version installée",
     on: "Activé", off: "Désactivé",
+    storeRegTitle: 'Encore une étape (version Store)',
+    storeRegBody: 'Windows ne laisse pas les apps du Store modifier elles-mêmes les réglages des navigateurs. Collez ces lignes une fois dans PowerShell et exécutez-les (sans droits admin). À refaire seulement si de nouvelles lignes apparaissent ici.',
+    storeRegCopy: 'Copier les commandes', storeRegCopied: 'Commandes copiées', storeRegCheck: 'Vérifier à nouveau', storeRegDone: 'Entrées des navigateurs à jour',
   },
   sections: {
     servers: 'Comptes serveur',
@@ -755,6 +764,9 @@ const es: SettingsStrings = {
     custom: "Otro",
     installedVersion: "Versión instalada",
     on: "Activado", off: "Desactivado",
+    storeRegTitle: 'Falta un paso (versión de la Store)',
+    storeRegBody: 'Windows no deja que las apps de la Store cambien por sí mismas los ajustes de los navegadores. Pega estas líneas una vez en PowerShell y ejecútalas (sin permisos de administrador). Repite solo si aparecen líneas nuevas aquí.',
+    storeRegCopy: 'Copiar comandos', storeRegCopied: 'Comandos copiados', storeRegCheck: 'Comprobar de nuevo', storeRegDone: 'Entradas de los navegadores al día',
   },
   sections: {
     servers: 'Cuentas de servidor',

@@ -328,15 +328,55 @@ const CHROMIUM_ORIGINS: [&str; 2] = [
 ];
 const FIREFOX_ID: &str = "keepassxc-browser@keepassxc.org";
 
+/// Where the Windows manifest files live. Inside an MSIX package new files under AppData are
+/// redirected into the package's private folder, where browsers cannot read them, so the Store
+/// version uses a folder in the user profile instead.
+#[cfg(windows)]
+fn manifest_dir() -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+    if crate::packaged::is_packaged() {
+        std::env::var_os("USERPROFILE").map(|d| PathBuf::from(d).join(".anotherkeepass"))
+    } else {
+        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("AnotherKeepass"))
+    }
+}
+
+/// One registry slot per browser family: (HKCU key, manifest file, firefox?, wanted)
+#[cfg(windows)]
+fn manifest_targets(p: &desktop::DesktopPrefs, dir: &std::path::Path) -> [(String, std::path::PathBuf, bool, bool); 4] {
+    let on = p.browser_enabled && p.b_update_manifests;
+    let slot = |base: &str, firefox: bool, enabled: bool| {
+        let file = dir.join(if firefox { "native-firefox.json" } else { "native-chromium.json" });
+        (format!(r"{base}\{HOST_NAME}"), file, firefox, on && enabled)
+    };
+    [
+        slot(r"Software\Google\Chrome\NativeMessagingHosts", false, p.b_chrome || p.b_vivaldi || p.b_brave),
+        slot(r"Software\Chromium\NativeMessagingHosts", false, p.b_chromium),
+        slot(r"Software\Microsoft\Edge\NativeMessagingHosts", false, p.b_edge),
+        slot(r"Software\Mozilla\NativeMessagingHosts", true, p.b_firefox || p.b_tor),
+    ]
+}
+
+/// The registry value of a slot (the manifest file a browser would load)
+#[cfg(windows)]
+fn manifest_slot(key_path: &str) -> Option<String> {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+    RegKey::predef(HKEY_CURRENT_USER).open_subkey(key_path).ok().and_then(|k| k.get_value("").ok())
+}
+
 /// Register (or remove) our exe as native-messaging host for the enabled browsers.
 /// Previous values (usually KeePassXC's) are backed up and restored when switched off.
+/// Inside an MSIX package HKCU is redirected both ways (writes go to a private copy, and keys
+/// created outside after installation are not even visible), so there only the manifest files
+/// are written and the user runs the registry part (`register_command`) once.
 #[cfg(windows)]
 pub fn sync_manifests(p: &desktop::DesktopPrefs) -> Vec<String> {
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
     let mut problems = Vec::new();
-    let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("AnotherKeepass")) else {
-        return vec!["manifest:no LOCALAPPDATA".into()];
+    let Some(dir) = manifest_dir() else {
+        return vec!["manifest:no profile folder".into()];
     };
+    let packaged = crate::packaged::is_packaged();
     let exe = if p.b_custom_proxy && !p.b_proxy_path.trim().is_empty() {
         std::path::PathBuf::from(p.b_proxy_path.trim())
     } else {
@@ -345,22 +385,10 @@ pub fn sync_manifests(p: &desktop::DesktopPrefs) -> Vec<String> {
     let backup_file = dir.join("manifest-backup.json");
     let mut backup: HashMap<String, String> =
         std::fs::read(&backup_file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    let on = p.browser_enabled && p.b_update_manifests;
-    // (registry key, firefox?, enabled)
-    let targets = [
-        (r"Software\Google\Chrome\NativeMessagingHosts", false, p.b_chrome || p.b_vivaldi || p.b_brave),
-        (r"Software\Chromium\NativeMessagingHosts", false, p.b_chromium),
-        (r"Software\Microsoft\Edge\NativeMessagingHosts", false, p.b_edge),
-        (r"Software\Mozilla\NativeMessagingHosts", true, p.b_firefox || p.b_tor),
-    ];
     let _ = std::fs::create_dir_all(&dir);
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    for (base, firefox, enabled) in targets {
-        let key_path = format!(r"{base}\{HOST_NAME}");
-        let file = dir.join(if firefox { "native-firefox.json" } else { "native-chromium.json" });
-        let current: Option<String> = hkcu.open_subkey(&key_path).ok().and_then(|k| k.get_value("").ok());
-        let ours = current.as_deref() == Some(file.to_string_lossy().as_ref());
-        if on && enabled {
+    for (key_path, file, firefox, wanted) in manifest_targets(p, &dir) {
+        if wanted {
             let manifest = if firefox {
                 json!({ "name": HOST_NAME, "description": "AnotherKeepass browser integration", "path": exe, "type": "stdio", "allowed_extensions": [FIREFOX_ID] })
             } else {
@@ -373,18 +401,23 @@ pub fn sync_manifests(p: &desktop::DesktopPrefs) -> Vec<String> {
                 problems.push(format!("manifest:{e}"));
                 continue;
             }
-            if !ours {
-                if let Some(prev) = current {
-                    backup.insert(key_path.clone(), prev);
-                }
-                match hkcu.create_subkey(&key_path) {
-                    Ok((k, _)) => {
-                        let _ = k.set_value("", &file.to_string_lossy().to_string());
-                    }
-                    Err(e) => problems.push(format!("manifest:{e}")),
-                }
+        }
+        if packaged {
+            continue; // the registry part is the user's command
+        }
+        let current = manifest_slot(&key_path);
+        let ours = current.as_deref() == Some(file.to_string_lossy().as_ref());
+        if wanted && !ours {
+            if let Some(prev) = current {
+                backup.insert(key_path.clone(), prev);
             }
-        } else if ours {
+            match hkcu.create_subkey(&key_path) {
+                Ok((k, _)) => {
+                    let _ = k.set_value("", &file.to_string_lossy().to_string());
+                }
+                Err(e) => problems.push(format!("manifest:{e}")),
+            }
+        } else if !wanted && ours {
             // switched off: give the slot back to whoever had it (e.g. KeePassXC)
             match backup.remove(&key_path) {
                 Some(prev) => {
@@ -398,8 +431,67 @@ pub fn sync_manifests(p: &desktop::DesktopPrefs) -> Vec<String> {
             }
         }
     }
-    let _ = std::fs::write(&backup_file, serde_json::to_vec(&backup).unwrap_or_default());
+    if !packaged {
+        let _ = std::fs::write(&backup_file, serde_json::to_vec(&backup).unwrap_or_default());
+    }
     problems
+}
+
+/// Store version: PowerShell lines that bring the browsers' registry entries in line with the
+/// settings. Registering keeps a previous entry (usually KeePassXC's) in the same key as
+/// `AnotherKeepassPrevious`, switching off puts it back. The packaged app cannot read the real
+/// HKCU, so the last line notes the registered slots in `registered.txt`, which it can read.
+/// Empty when nothing is to do, and always outside a package (there the app writes the registry).
+#[cfg(windows)]
+pub fn register_command(p: &desktop::DesktopPrefs) -> String {
+    if !crate::packaged::is_packaged() {
+        return String::new();
+    }
+    let Some(dir) = manifest_dir() else { return String::new() };
+    let state = dir.join("registered.txt");
+    let registered: Vec<String> = std::fs::read_to_string(&state)
+        .unwrap_or_default()
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let q = |s: &str| format!("'{}'", s.replace('\'', "''"));
+    let mut lines = Vec::new();
+    let mut now = Vec::new();
+    for (key_path, file, _, wanted) in manifest_targets(p, &dir) {
+        let (k, f) = (q(&format!(r"HKCU:\{key_path}")), q(&file.to_string_lossy()));
+        let is = registered.contains(&key_path);
+        if wanted {
+            now.push(q(&key_path));
+        }
+        if wanted && !is {
+            lines.push(format!(
+                "$k={k}; $f={f}; $o=(Get-ItemProperty $k -EA 0).'(default)'; if ($o -ne $f) {{ if (-not (Test-Path $k)) {{ $null = New-Item $k -Force }}; if ($o) {{ Set-ItemProperty $k AnotherKeepassPrevious $o }}; Set-ItemProperty $k '(default)' $f }}"
+            ));
+        } else if !wanted && is {
+            lines.push(format!(
+                "$k={k}; $i=Get-ItemProperty $k -EA 0; if ($i.'(default)' -eq {f}) {{ if ($i.AnotherKeepassPrevious) {{ Set-ItemProperty $k '(default)' $i.AnotherKeepassPrevious; Remove-ItemProperty $k AnotherKeepassPrevious }} else {{ Remove-Item $k }} }}"
+            ));
+        }
+    }
+    if lines.is_empty() {
+        return String::new();
+    }
+    let value = if now.is_empty() { "''".to_string() } else { now.join(",") };
+    lines.push(format!("Set-Content -LiteralPath {} -Value {value}", q(&state.to_string_lossy())));
+    lines.join("\n")
+}
+
+#[cfg(not(windows))]
+pub fn register_command(_p: &desktop::DesktopPrefs) -> String {
+    String::new()
+}
+
+/// For the browser settings of the Store version (see `register_command`)
+#[tauri::command]
+pub fn browser_register_command(app: AppHandle) -> String {
+    register_command(&desktop::prefs(&app))
 }
 
 /// Linux: one manifest file per browser in its NativeMessagingHosts folder. A file that is not
