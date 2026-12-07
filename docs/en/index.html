@@ -333,13 +333,14 @@ npx tauri build</code></pre>
           </label>
           <label class="field"><span>Version <small>(optional)</small></span><input name="version" maxlength="40" placeholder="e.g. 0.4.1" autocomplete="off"></label>
         </div>
-        <label class="field"><span>Subject</span><input name="subject" maxlength="120" required placeholder="e.g. Browser extension does not connect" autocomplete="off"></label>
+        <label class="field"><span>Subject</span><input name="subject" maxlength="120" required placeholder="Short summary of the issue or request" autocomplete="off"></label>
         <div class="field-row">
           <label class="field"><span>Name <small>(optional)</small></span><input name="name" maxlength="100" autocomplete="name"></label>
           <label class="field"><span>Email</span><input name="email" type="email" maxlength="200" required autocomplete="email" aria-describedby="support-email-hint"></label>
         </div>
         <p id="support-email-hint" class="hint">Only used to reply.</p>
-        <label class="field"><span>Message</span><textarea name="message" rows="7" minlength="10" maxlength="5000" required placeholder="What happened, and what did you expect? For bugs: Windows or Linux?"></textarea></label>
+        <label class="field"><span>Message</span><textarea name="message" rows="7" minlength="50" maxlength="5000" required aria-describedby="support-count" placeholder="Describe the issue in detail: what did you do, what happened, what did you expect? Error message, version, Windows or Linux."></textarea></label>
+        <p id="support-count" class="hint" data-count>At least 50 characters.</p>
         <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
         <p class="hint">When you send, your message is forwarded to me by email. Details in the <a href="privacy.html#support">privacy notice</a>.</p>
         <button class="btn btn-primary" type="submit">Send</button>

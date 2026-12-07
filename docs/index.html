@@ -350,13 +350,14 @@ npx tauri build</code></pre>
           </label>
           <label class="field"><span>Version <small>(optional)</small></span><input name="version" maxlength="40" placeholder="z.&nbsp;B. 0.4.1" autocomplete="off"></label>
         </div>
-        <label class="field"><span>Betreff</span><input name="subject" maxlength="120" required placeholder="z.&nbsp;B. Browser-Erweiterung verbindet sich nicht" autocomplete="off"></label>
+        <label class="field"><span>Betreff</span><input name="subject" maxlength="120" required placeholder="Fehler oder Anliegen kurz zusammenfassen" autocomplete="off"></label>
         <div class="field-row">
           <label class="field"><span>Name <small>(optional)</small></span><input name="name" maxlength="100" autocomplete="name"></label>
           <label class="field"><span>E-Mail</span><input name="email" type="email" maxlength="200" required autocomplete="email" aria-describedby="support-email-hint"></label>
         </div>
         <p id="support-email-hint" class="hint">Nur für die Antwort.</p>
-        <label class="field"><span>Nachricht</span><textarea name="message" rows="7" minlength="10" maxlength="5000" required placeholder="Was ist passiert, was hast du erwartet? Bei Fehlern: Windows oder Linux?"></textarea></label>
+        <label class="field"><span>Nachricht</span><textarea name="message" rows="7" minlength="50" maxlength="5000" required aria-describedby="support-count" placeholder="Fehler genau beschreiben: Was hast du getan, was ist passiert, was hättest du erwartet? Fehlermeldung, Version, Windows oder Linux."></textarea></label>
+        <p id="support-count" class="hint" data-count>Mindestens 50 Zeichen.</p>
         <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
         <p class="hint">Mit dem Absenden wird deine Nachricht per E-Mail an mich weitergeleitet. Mehr dazu unter <a href="datenschutz.html#support">Datenschutz</a>.</p>
         <button class="btn btn-primary" type="submit">Absenden</button>

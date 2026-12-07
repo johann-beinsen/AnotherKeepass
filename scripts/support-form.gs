@@ -17,6 +17,7 @@
 
 const TO = 'info@beinsen.eu';
 const SENDER_NAME = 'AnotherKeepass Support';
+const MIN_MESSAGE = 50;
 const MAX_PER_HOUR = 30;          // all visitors together; protects the Gmail daily quota
 const LIMITS = { subject: 120, name: 100, email: 200, topic: 40, version: 40, os: 60, message: 5000 };
 const TOPICS = { question: 'Frage', bug: 'Fehler', feature: 'Wunsch', security: 'Sicherheit', other: 'Sonstiges' };
@@ -34,7 +35,7 @@ function doPost(e) {
     if (!TOPICS.hasOwnProperty(f.topic)) f.topic = 'other';
 
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email)) return json({ ok: false, error: 'email' });
-    if (f.message.length < 10) return json({ ok: false, error: 'message' });
+    if (f.message.length < MIN_MESSAGE) return json({ ok: false, error: 'message' });
 
     if (!underRateLimit()) return json({ ok: false, error: 'busy' });
 

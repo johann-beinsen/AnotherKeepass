@@ -49,7 +49,7 @@
   const en = document.documentElement.lang === 'en';
   const t = en ? {
     sending: 'Sending…', send: 'Send', email: 'Please enter a valid email address.',
-    message: 'Please describe your request in at least 10 characters.', subject: 'Please give a short subject.',
+    message: 'Please describe the issue in at least 50 characters.', min: n => `At least 50 characters (${n} so far).`, minOk: 'Enough detail. Thanks.', subject: 'Please give a short subject.',
     ok: 'Thanks, your message has arrived. Your ticket number:',
     okNote: 'Keep it for any follow-up. I usually reply within a few days.',
     mail: 'Your email program should open with the message. Please send it from there. Ticket number:',
@@ -57,7 +57,7 @@
     fail: 'Sending did not work. Please write to', copy: 'Copy', copied: 'Copied',
   } : {
     sending: 'Wird gesendet …', send: 'Absenden', email: 'Bitte gib eine gültige E-Mail-Adresse an.',
-    message: 'Bitte beschreib dein Anliegen in mindestens 10 Zeichen.', subject: 'Bitte gib einen kurzen Betreff an.',
+    message: 'Bitte beschreib das Problem in mindestens 50 Zeichen.', min: n => `Mindestens 50 Zeichen (bisher ${n}).`, minOk: 'Ausführlich genug, danke.', subject: 'Bitte gib einen kurzen Betreff an.',
     ok: 'Danke, deine Nachricht ist angekommen. Deine Ticketnummer:',
     okNote: 'Gib sie bei Rückfragen an. Ich antworte meist innerhalb weniger Tage.',
     mail: 'Dein Mailprogramm sollte sich mit der Nachricht öffnen. Bitte dort absenden. Ticketnummer:',
@@ -67,6 +67,12 @@
   const status = form.querySelector('.support-status');
   const button = form.querySelector('button[type="submit"]');
   const to = form.dataset.mailto;
+  const MIN = 50;
+  const count = form.querySelector('[data-count]');
+  form.elements.message.addEventListener('input', () => {
+    const n = form.elements.message.value.trim().length;
+    count.textContent = n >= MIN ? t.minOk : t.min(n);
+  });
 
   const localTicket = () => {
     const abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -106,7 +112,7 @@
     e.preventDefault();
     const f = form.elements;
     f.email.setAttribute('aria-invalid', String(!f.email.checkValidity() || !f.email.value.trim()));
-    f.message.setAttribute('aria-invalid', String(f.message.value.trim().length < 10));
+    f.message.setAttribute('aria-invalid', String(f.message.value.trim().length < MIN));
     f.subject.setAttribute('aria-invalid', String(!f.subject.value.trim()));
     if (f.subject.getAttribute('aria-invalid') === 'true') { show('err', t.subject); f.subject.focus(); return; }
     if (f.email.getAttribute('aria-invalid') === 'true') { show('err', t.email); f.email.focus(); return; }
@@ -130,7 +136,7 @@
     try {
       const r = await fetch(form.dataset.endpoint, { method: 'POST', body: data });
       const res = await r.json();
-      if (res.ok) { form.reset(); show('ok', t.ok, { ticket: res.ticket, note: t.okNote }); }
+      if (res.ok) { form.reset(); count.textContent = t.min(0); show('ok', t.ok, { ticket: res.ticket, note: t.okNote }); }
       else if (res.error === 'email') { show('err', t.email); f.email.focus(); }
       else if (res.error === 'message') { show('err', t.message); f.message.focus(); }
       else show('err', res.error === 'busy' ? t.busy : t.fail, { mail: true });
