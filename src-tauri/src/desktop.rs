@@ -92,6 +92,8 @@ pub struct DesktopPrefs {
     pub b_update_no_confirm: bool,
     pub b_kph: bool,
     pub b_update_manifests: bool,
+    /// AnotherKeepass's own extension over the local WebSocket (browser_ws)
+    pub b_own_extension: bool,
     pub b_custom_proxy: bool,
     pub b_proxy_path: String,
     pub backup_before_save: bool,
@@ -148,6 +150,7 @@ impl Default for DesktopPrefs {
             b_update_no_confirm: false,
             b_kph: false,
             b_update_manifests: true,
+            b_own_extension: true,
             b_custom_proxy: false,
             b_proxy_path: String::new(),
             backup_before_save: true,
@@ -653,6 +656,15 @@ pub fn desktop_apply(app: AppHandle, prefs: DesktopPrefs) -> Result<Vec<String>,
     }
     if prefs.browser_enabled
         && let Err(e) = crate::browser_server::start(app.state::<std::sync::Arc<crate::browser_server::AppHost>>().inner().clone())
+    {
+        problems.push(e);
+    }
+    if prefs.browser_enabled
+        && prefs.b_own_extension
+        && let Err(e) = crate::browser_ws::start(
+            app.state::<std::sync::Arc<crate::browser_server::AppHost>>().inner().clone(),
+            crate::browser_server::notes(),
+        )
     {
         problems.push(e);
     }

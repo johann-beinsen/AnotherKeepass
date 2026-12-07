@@ -86,11 +86,16 @@ pub struct BrowserPrefs {
     pub skip_basic_auth: bool,
     /// passkeys also for http://localhost (development)
     pub localhost_passkeys: bool,
+    /// own extension over the local WebSocket (browser_ws) allowed
+    pub own_extension: bool,
 }
 
 /// Questions for the user. Answers come back as JSON (None = denied / timed out).
 pub enum Ask {
-    Associate,
+    /// `origin`: the browser extension asking (own WebSocket); None through the KeePassXC pipe
+    Associate {
+        origin: Option<String>,
+    },
     Access {
         host: String,
         entries: Vec<Value>,
@@ -139,6 +144,8 @@ pub struct Session {
     client: Option<PublicKey>,
     client_b64: String,
     associated: bool,
+    /// extension origin (`chrome-extension://…`) when it came over the WebSocket
+    pub origin: Option<String>,
     /// vaults this client proved an association for (associate / test-associate)
     vaults: std::collections::HashSet<String>,
 }
@@ -150,6 +157,7 @@ impl Default for Session {
             client: None,
             client_b64: String::new(),
             associated: false,
+            origin: None,
             vaults: Default::default(),
         }
     }

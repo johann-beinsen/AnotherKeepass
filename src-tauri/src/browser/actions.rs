@@ -10,7 +10,7 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
         return Err(E_ASSOCIATION_FAILED);
     }
     let id_key = p["idKey"].as_str().filter(|k| !k.is_empty()).or(p["key"].as_str()).ok_or(E_ASSOCIATION_FAILED)?.to_string();
-    let answer = host.ask(Ask::Associate).ok_or(E_CANCELLED_OR_DENIED)?;
+    let answer = host.ask(Ask::Associate { origin: s.origin.clone() }).ok_or(E_CANCELLED_OR_DENIED)?;
     let name = answer["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or(E_CANCELLED_OR_DENIED)?.to_string();
     let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let mut map = host.vaults().0.lock().map_err(|_| E_ASSOCIATION_FAILED)?;

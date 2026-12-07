@@ -40,6 +40,11 @@ the Store), so this is the version most people run.
 - **Browser and SSH agent** talk to the app through owner-only pipes. Each browser connection
   has to be approved once; the approval button stays disabled for a moment after the dialog
   appears, so that a click meant for another window cannot confirm it.
+- **The own browser extension** connects over a WebSocket on 127.0.0.1 (ports 47811–47813),
+  which nothing on the network can reach. Only browser extensions get past the handshake (web
+  pages always send their own origin); the dialog for the first connection shows which
+  extension asks. Messages are encrypted like the pipe's. Another program of the same user
+  could pretend to be an extension; it would still need your approval, as with the pipe.
 - **Account data** (Vaultwarden tokens) is encrypted with Windows DPAPI for your user.
   The master password is never stored. Windows Hello quick unlock keeps the key only in
   memory, never in a file; turning the option off or quitting forgets it.

@@ -105,6 +105,7 @@ export const DEFAULTS = {
   bKph: false,
   bLocalhostPasskeys: false,
   bUpdateManifests: true,
+  bOwnExtension: true,
   bCustomProxy: false,
   bProxyPath: '',
   bCustomBrowser: false,
@@ -285,6 +286,7 @@ export const SECTIONS: Section[] = [
       },
       {
         id: 'browserAdvanced', items: [
+          { key: 'bOwnExtension', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bNoAccessConfirm', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bUpdateNoConfirm', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bSkipBasicAuth', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },

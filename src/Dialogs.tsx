@@ -100,6 +100,7 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
           <form onSubmit={e => { e.preventDefault(); if (name.trim()) onAnswer({ name: name.trim() }); }} className="browser-ask-form">
             <h3><Icon n="extension" />{t.brAssocTitle}</h3>
             <p className="dialog-body">{t.brAssocBody}</p>
+            {ask.origin && <p className="dialog-body">{t.brAssocFrom}: <code>{ask.origin}</code></p>}
             <label className="textfield"><Icon n="badge" />
               <input value={name} onChange={e => setName(e.target.value)} aria-label={t.brAssocName} placeholder={t.brAssocName} />
             </label>

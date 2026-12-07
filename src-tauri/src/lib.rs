@@ -1,6 +1,7 @@
 mod autotype;
 mod browser;
 mod browser_server;
+mod browser_ws;
 mod packaged;
 pub mod proxy;
 
@@ -148,7 +149,13 @@ pub fn run() {
             let host = std::sync::Arc::new(browser_server::AppHost::new(handle.clone()));
             app.manage(host.clone());
             if prefs.browser_enabled
-                && let Err(e) = browser_server::start(host)
+                && let Err(e) = browser_server::start(host.clone())
+            {
+                log::warn!("{e}");
+            }
+            if prefs.browser_enabled
+                && prefs.b_own_extension
+                && let Err(e) = browser_ws::start(host, browser_server::notes())
             {
                 log::warn!("{e}");
             }

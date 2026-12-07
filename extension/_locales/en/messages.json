@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "AnotherKeepass"
+  },
+  "description": {
+    "message": "Fill logins from your AnotherKeepass vaults. Talks only to the app on this computer."
+  },
+  "fillCommand": {
+    "message": "Fill the first login for this page"
+  },
+  "checking": {
+    "message": "Connecting to AnotherKeepass…"
+  },
+  "offline": {
+    "message": "AnotherKeepass is not reachable. Start the app and check that Settings > Browser and filling > Advanced > “Allow the AnotherKeepass extension” is on."
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "locked": {
+    "message": "Your vault is locked."
+  },
+  "unlock": {
+    "message": "Unlock"
+  },
+  "unlockInApp": {
+    "message": "Unlock the vault in AnotherKeepass, then try again."
+  },
+  "unpaired": {
+    "message": "This browser is not connected to the open vault yet."
+  },
+  "pair": {
+    "message": "Connect"
+  },
+  "confirmInApp": {
+    "message": "Please confirm in AnotherKeepass…"
+  },
+  "pairDenied": {
+    "message": "The connection was not confirmed."
+  },
+  "noPage": {
+    "message": "Open a website to see its logins."
+  },
+  "denied": {
+    "message": "No access to the logins for this page."
+  },
+  "noLogins": {
+    "message": "No logins for this page."
+  },
+  "fill": {
+    "message": "Fill in"
+  },
+  "copyUser": {
+    "message": "Copy user name"
+  },
+  "copyPassword": {
+    "message": "Copy password"
+  },
+  "noFields": {
+    "message": "No login fields found on this page."
+  }
+}

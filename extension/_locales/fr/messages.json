@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "AnotherKeepass"
+  },
+  "description": {
+    "message": "Remplit les identifiants depuis vos coffres AnotherKeepass. Ne parle qu’à l’app sur cet ordinateur."
+  },
+  "fillCommand": {
+    "message": "Remplir le premier identifiant de cette page"
+  },
+  "checking": {
+    "message": "Connexion à AnotherKeepass…"
+  },
+  "offline": {
+    "message": "AnotherKeepass est injoignable. Lancez l’app et vérifiez que Paramètres > Navigateur et saisie > Avancé > « Autoriser l’extension AnotherKeepass » est activé."
+  },
+  "retry": {
+    "message": "Réessayer"
+  },
+  "locked": {
+    "message": "Votre coffre est verrouillé."
+  },
+  "unlock": {
+    "message": "Déverrouiller"
+  },
+  "unlockInApp": {
+    "message": "Déverrouillez le coffre dans AnotherKeepass, puis réessayez."
+  },
+  "unpaired": {
+    "message": "Ce navigateur n’est pas encore connecté au coffre ouvert."
+  },
+  "pair": {
+    "message": "Connecter"
+  },
+  "confirmInApp": {
+    "message": "Veuillez confirmer dans AnotherKeepass…"
+  },
+  "pairDenied": {
+    "message": "La connexion n’a pas été confirmée."
+  },
+  "noPage": {
+    "message": "Ouvrez un site pour voir ses identifiants."
+  },
+  "denied": {
+    "message": "Pas d’accès aux identifiants de cette page."
+  },
+  "noLogins": {
+    "message": "Aucun identifiant pour cette page."
+  },
+  "fill": {
+    "message": "Remplir"
+  },
+  "copyUser": {
+    "message": "Copier le nom d’utilisateur"
+  },
+  "copyPassword": {
+    "message": "Copier le mot de passe"
+  },
+  "noFields": {
+    "message": "Aucun champ de connexion trouvé sur cette page."
+  }
+}

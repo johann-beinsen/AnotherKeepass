@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "AnotherKeepass"
+  },
+  "description": {
+    "message": "Rellena inicios de sesión desde tus bóvedas de AnotherKeepass. Solo habla con la app de este equipo."
+  },
+  "fillCommand": {
+    "message": "Rellenar el primer inicio de sesión de esta página"
+  },
+  "checking": {
+    "message": "Conectando con AnotherKeepass…"
+  },
+  "offline": {
+    "message": "No se puede contactar con AnotherKeepass. Abre la app y comprueba que Ajustes > Navegador y relleno > Avanzado > «Permitir la extensión de AnotherKeepass» está activado."
+  },
+  "retry": {
+    "message": "Reintentar"
+  },
+  "locked": {
+    "message": "Tu bóveda está bloqueada."
+  },
+  "unlock": {
+    "message": "Desbloquear"
+  },
+  "unlockInApp": {
+    "message": "Desbloquea la bóveda en AnotherKeepass y vuelve a intentarlo."
+  },
+  "unpaired": {
+    "message": "Este navegador aún no está conectado a la bóveda abierta."
+  },
+  "pair": {
+    "message": "Conectar"
+  },
+  "confirmInApp": {
+    "message": "Confirma en AnotherKeepass…"
+  },
+  "pairDenied": {
+    "message": "La conexión no se confirmó."
+  },
+  "noPage": {
+    "message": "Abre un sitio web para ver sus inicios de sesión."
+  },
+  "denied": {
+    "message": "Sin acceso a los inicios de sesión de esta página."
+  },
+  "noLogins": {
+    "message": "No hay inicios de sesión para esta página."
+  },
+  "fill": {
+    "message": "Rellenar"
+  },
+  "copyUser": {
+    "message": "Copiar nombre de usuario"
+  },
+  "copyPassword": {
+    "message": "Copiar contraseña"
+  },
+  "noFields": {
+    "message": "No se encontraron campos de inicio de sesión en esta página."
+  }
+}

@@ -71,7 +71,7 @@ export interface AutoTypePick { windowTitle: string; candidates: AutoTypeCandida
 /** event "akp-entry-used": an entry was copied or typed */
 export interface EntryUsed { vault: string; id: string; used: string }
 export type BrowserAsk =
-  | { id: number; kind: 'associate' }
+  | { id: number; kind: 'associate'; origin?: string | null }
   | { id: number; kind: 'access'; host: string; entries: { vault: string; uuid: string; title: string; username: string }[] }
   | { id: number; kind: 'update'; title: string; username: string }
   | { id: number; kind: 'delete'; title: string; username: string }

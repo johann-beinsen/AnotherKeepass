@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Own browser extension (preview):** `extension/` holds a first AnotherKeepass extension for
+  Chrome, Edge and Firefox. It connects to the app over a local port instead of native
+  messaging, so it needs no registry entries and no PowerShell step in the Store version. It
+  shows the logins for the current page, fills them (click or Alt+Shift+L) and copies user
+  name or password. Not in the browser stores yet; load it unpacked after `npm run extension`.
+- **Browser connection dialog** shows which extension asks to connect.
+- New setting under Browser > Advanced: "Allow the AnotherKeepass extension" (on).
+
 ## 0.4.2
 
 - **Microsoft Store version, browser:** while the one-time PowerShell step for the browser

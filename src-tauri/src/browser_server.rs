@@ -68,6 +68,11 @@ fn private_dir(dir: &std::path::Path) -> std::io::Result<()> {
 
 static NOTIFY: OnceLock<broadcast::Sender<String>> = OnceLock::new();
 
+/// The broadcast both servers (pipe and WebSocket) forward to their clients.
+pub fn notes() -> broadcast::Sender<String> {
+    NOTIFY.get_or_init(|| broadcast::channel(16).0).clone()
+}
+
 /// "database-locked" / "database-unlocked" go unencrypted to every connected extension.
 pub fn notify(action: &str) {
     if let Some(tx) = NOTIFY.get() {
@@ -109,6 +114,7 @@ impl Host for AppHost {
             kph: p.b_kph,
             skip_basic_auth: p.b_skip_basic_auth,
             localhost_passkeys: p.b_localhost_passkeys,
+            own_extension: p.b_own_extension,
         }
     }
     fn active_vault(&self) -> Option<String> {
@@ -119,7 +125,7 @@ impl Host for AppHost {
         let (tx, rx) = mpsc::channel();
         self.pending.lock().ok()?.insert(id, tx);
         let payload = match ask {
-            Ask::Associate => json!({ "id": id, "kind": "associate" }),
+            Ask::Associate { origin } => json!({ "id": id, "kind": "associate", "origin": origin }),
             Ask::Access { host, entries } => json!({ "id": id, "kind": "access", "host": host, "entries": entries }),
             Ask::Update { title, username } => json!({ "id": id, "kind": "update", "title": title, "username": username }),
             Ask::Delete { title, username } => json!({ "id": id, "kind": "delete", "title": title, "username": username }),
@@ -173,7 +179,7 @@ pub fn start(host: Arc<AppHost>) -> Result<(), String> {
     if host.started.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
-    let tx = NOTIFY.get_or_init(|| broadcast::channel(16).0).clone();
+    let tx = notes();
     let first = listen_first().map_err(|e| {
         host.started.store(false, Ordering::SeqCst);
         format!("browser:{e}")

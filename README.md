@@ -125,6 +125,7 @@ Priority order; these are real gaps.
 - macOS: active window for Auto-Type, native messaging manifests, screen lock signals.
   For 1.0, "Windows only, Linux as preview" is enough if documented.
 - Secret Service on Linux for the "remember 2FA" token (without DPAPI it is not stored now).
-- An own browser extension (Manifest V3); the KeePassXC extension works today.
+- An own browser extension (Manifest V3): first version in `extension/` (connect, fill, copy);
+  saving logins, TOTP and passkeys still to come. The KeePassXC extension keeps working.
 - Settings marked "planned" (custom browser path on Linux/macOS): implement or hide them.
 - The exe (NSIS) installer stays as it is.

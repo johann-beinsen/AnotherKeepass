@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "AnotherKeepass"
+  },
+  "description": {
+    "message": "Füllt Logins aus deinen AnotherKeepass-Tresoren aus. Spricht nur mit der App auf diesem Computer."
+  },
+  "fillCommand": {
+    "message": "Ersten Login für diese Seite ausfüllen"
+  },
+  "checking": {
+    "message": "Verbinde mit AnotherKeepass …"
+  },
+  "offline": {
+    "message": "AnotherKeepass ist nicht erreichbar. Starte die App und prüfe, ob unter Einstellungen > Browser und Ausfüllen > Erweitert „AnotherKeepass-Erweiterung erlauben“ an ist."
+  },
+  "retry": {
+    "message": "Erneut versuchen"
+  },
+  "locked": {
+    "message": "Dein Tresor ist gesperrt."
+  },
+  "unlock": {
+    "message": "Entsperren"
+  },
+  "unlockInApp": {
+    "message": "Entsperre den Tresor in AnotherKeepass und versuche es dann erneut."
+  },
+  "unpaired": {
+    "message": "Dieser Browser ist noch nicht mit dem offenen Tresor verbunden."
+  },
+  "pair": {
+    "message": "Verbinden"
+  },
+  "confirmInApp": {
+    "message": "Bitte in AnotherKeepass bestätigen …"
+  },
+  "pairDenied": {
+    "message": "Die Verbindung wurde nicht bestätigt."
+  },
+  "noPage": {
+    "message": "Öffne eine Website, um ihre Logins zu sehen."
+  },
+  "denied": {
+    "message": "Kein Zugriff auf die Logins für diese Seite."
+  },
+  "noLogins": {
+    "message": "Keine Logins für diese Seite."
+  },
+  "fill": {
+    "message": "Ausfüllen"
+  },
+  "copyUser": {
+    "message": "Benutzernamen kopieren"
+  },
+  "copyPassword": {
+    "message": "Passwort kopieren"
+  },
+  "noFields": {
+    "message": "Keine Login-Felder auf dieser Seite gefunden."
+  }
+}

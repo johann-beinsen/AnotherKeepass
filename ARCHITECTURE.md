@@ -9,6 +9,7 @@ saying what it is for; this page is the map.
 ```
 browser extension ─ native messaging ─ anotherkeepass.exe --proxy ─┐
 (KeePassXC-Browser)                    (proxy.rs)                  │ named pipe / socket
+own extension (extension/) ── ws://127.0.0.1:47811 (browser_ws.rs) ┤
                                                                    ▼
 WebView (React UI) ── Tauri commands ──► Rust main process ◄── SSH clients (ssh.rs, pipe)
                     ◄─ events ─────────  (vaults, crypto, tray, Auto-Type)
@@ -44,6 +45,7 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 | `sync.rs` | Two-way sync of a `.kdbx` and an account |
 | `browser/` | KeePassXC-Browser protocol: `mod.rs` session and dispatch, `actions.rs` logins/save/TOTP/groups, `webauthn.rs` passkeys |
 | `browser_server.rs`, `proxy.rs` | Pipe server for the extension, native-messaging proxy mode |
+| `browser_ws.rs` | Local WebSocket for the own extension: same protocol, only browser-extension origins |
 | `passkeys.rs` | WebAuthn software authenticator (signing, attestation) |
 | `autotype.rs`, `quick.rs` | Auto-Type and the quick-access window |
 | `desktop.rs` | Tray, autostart, window behaviour, locking on Windows events, screen-capture protection |
@@ -74,6 +76,18 @@ writes the file (`write_db`); for an account, only the changed items go to the s
   - Crash reports contain no heap memory.
   - For troubleshooting, `AKP_NO_HARDENING=1` turns these off.
 - The browser and SSH pipes are owner-only. The proxy checks that the pipe server is ours.
+- The WebSocket for the own extension listens on 127.0.0.1 only and accepts only
+  `chrome-extension://` and `moz-extension://` origins (a web page cannot fake its origin);
+  every extension still has to be approved once, and the dialog names it.
+
+## Own browser extension (`extension/`)
+
+Manifest V3 for Chrome, Edge and Firefox, TypeScript, built with `npm run extension` into
+`extension/dist/chrome` and `extension/dist/firefox`. `link.ts` speaks the KeePassXC-Browser
+protocol (tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`.
+Filling runs through `scripting.executeScript` with `activeTab`, so the extension has no
+access to any site until the user clicks it or presses Alt+Shift+L. It needs no registry
+entries, which is why it works the same in the Microsoft Store version.
 - Account data on disk is protected with Windows DPAPI. Master passwords are never stored.
 - Not protected: the WebView itself. Anything shown on screen is in its memory while it is
   shown.

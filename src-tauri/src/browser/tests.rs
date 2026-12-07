@@ -19,7 +19,7 @@ impl Host for TestHost {
     }
     fn ask(&self, ask: Ask) -> Option<Value> {
         match ask {
-            Ask::Associate => Some(json!({ "name": "test-browser" })),
+            Ask::Associate { .. } => Some(json!({ "name": "test-browser" })),
             Ask::Access { entries, .. } => self.answer_access.then(|| {
                 json!({
                 "allow": entries.iter().map(|e| e["uuid"].clone()).collect::<Vec<_>>(), "remember": true })
