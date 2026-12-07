@@ -27,6 +27,7 @@ impl Host for TestHost {
             Ask::Update { .. } | Ask::Delete { .. } => Some(json!({ "ok": true })),
             Ask::PasskeyRegister { .. } => Some(json!({ "ok": true })),
             Ask::PasskeyGet { entries, .. } => entries.first().map(|e| json!({ "uuid": e["uuid"] })),
+            Ask::Fill { .. } => self.answer_access.then(|| json!({ "ok": true })),
         }
     }
     fn vault_changed(&self, _dto: VaultDto) {}
@@ -320,4 +321,99 @@ fn trust_all_connection_then_forget() {
         assert!(!cd.keys().any(|k| k.starts_with(ASSOC_PREFIX) || k.starts_with(TRUST_PREFIX)));
     }
     assert_eq!(c.call(&host2, &mut s, "test-associate", json!({ "id": "test-browser", "key": id_key }))["errorCode"], "8");
+}
+
+/// Vault with a card, an old-style identity and a login; an associated own-extension session.
+fn items_setup(answer: bool) -> (TestHost, Session, Client, Value, String) {
+    let (vaults, vid) = test_vault();
+    {
+        let mut map = vaults.0.lock().unwrap();
+        let db = map.get_mut(&vid).unwrap().db_mut();
+        let mut root = db.root_mut();
+        let mut c = root.add_entry();
+        c.set_unprotected(fields::TITLE, "Visa");
+        c.set_unprotected("Cardholder", "Anna Muster");
+        c.set_protected("Card number", "4111 1111 1111 1234");
+        c.set_unprotected("Card expiry", "3/27");
+        c.set_protected("CVC", "987");
+        c.custom_data.insert("AnotherKeepass.Type".into(), cd_item("card".into()));
+        let mut i = root.add_entry();
+        i.set_unprotected(fields::TITLE, "Home");
+        i.set_unprotected("Full name", "Anna Maria Muster");
+        i.set_unprotected("Address", "Lindenweg 4\nHinterhaus\n12345 Musterstadt");
+        i.set_unprotected("Email", "anna@example.org");
+    }
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: answer };
+    let mut s = Session::default();
+    let mut c = Client { secret: SecretKey::generate(&mut OsRng), host_pk: None };
+    let client_pk = B64.encode(c.secret.public_key().as_bytes());
+    let n = SalsaBox::generate_nonce(&mut OsRng);
+    let r = handle(&host, &mut s, &json!({ "action": "change-public-keys", "publicKey": client_pk, "nonce": B64.encode(n) }));
+    c.host_pk = Some(PublicKey::from_slice(&B64.decode(r["publicKey"].as_str().unwrap()).unwrap()).unwrap());
+    let id_key = B64.encode(SecretKey::generate(&mut OsRng).public_key().as_bytes());
+    assert_eq!(c.call(&host, &mut s, "associate", json!({ "key": client_pk, "idKey": id_key }))["success"], "true");
+    let keys = json!([{ "id": "test-browser", "key": id_key }]);
+    (host, s, c, keys, vid)
+}
+
+#[test]
+fn cards_and_identities_for_the_own_extension() {
+    let (host, mut s, mut c, keys, _) = items_setup(true);
+    // the KeePassXC pipe (no origin) does not get them
+    assert_eq!(c.call(&host, &mut s, "akp-get-cards", json!({ "keys": keys }))["errorCode"], "12");
+    s.origin = Some("moz-extension://x".into());
+
+    let cards = c.call(&host, &mut s, "akp-get-cards", json!({ "keys": keys }));
+    let list = cards["items"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["last4"], "1234");
+    assert_eq!(list[0]["month"], "03");
+    assert_eq!(list[0]["year"], "2027");
+    let text = cards.to_string();
+    assert!(!text.contains("4111") && !text.contains("987"), "no secrets in the list: {text}");
+
+    let card = c.call(&host, &mut s, "akp-get-card", json!({ "uuid": list[0]["uuid"], "keys": keys, "url": "https://shop.test" }));
+    assert_eq!(card["number"], "4111111111111234");
+    assert_eq!(card["cvc"], "987");
+    assert_eq!(card["holder"], "Anna Muster");
+
+    let ids = c.call(&host, &mut s, "akp-get-identities", json!({ "keys": keys }));
+    let list = ids["items"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["city"], "Musterstadt");
+    let me = c.call(&host, &mut s, "akp-get-identity", json!({ "uuid": list[0]["uuid"], "keys": keys }));
+    assert_eq!(me["given"], "Anna Maria");
+    assert_eq!(me["family"], "Muster");
+    assert_eq!(me["street"], "Lindenweg 4");
+    assert_eq!(me["line2"], "Hinterhaus");
+    assert_eq!(me["postal"], "12345");
+    assert_eq!(me["email"], "anna@example.org");
+
+    // a card uuid is no identity
+    assert_eq!(c.call(&host, &mut s, "akp-get-identity", json!({ "uuid": card_uuid(&cards), "keys": keys }))["errorCode"], "18");
+}
+
+fn card_uuid(cards: &Value) -> Value {
+    cards["items"][0]["uuid"].clone()
+}
+
+#[test]
+fn card_needs_a_yes_unless_trusted() {
+    let (host, mut s, mut c, keys, vid) = items_setup(false);
+    s.origin = Some("chrome-extension://x".into());
+    let cards = c.call(&host, &mut s, "akp-get-cards", json!({ "keys": keys }));
+    let uuid = card_uuid(&cards);
+    assert_eq!(c.call(&host, &mut s, "akp-get-card", json!({ "uuid": uuid, "keys": keys }))["errorCode"], "6", "denied in the app");
+    host.vaults.0.lock().unwrap().get_mut(&vid).unwrap().db_mut().meta.custom_data.insert(format!("{TRUST_PREFIX}test-browser"), cd_item("true".into()));
+    assert_eq!(c.call(&host, &mut s, "akp-get-card", json!({ "uuid": uuid, "keys": keys }))["cvc"], "987", "trusted: no question");
+}
+
+#[test]
+fn card_expiry_formats() {
+    assert_eq!(expiry("03/27"), Some(("03".into(), "2027".into())));
+    assert_eq!(expiry("3/2027"), Some(("03".into(), "2027".into())));
+    assert_eq!(expiry("2027-11"), Some(("11".into(), "2027".into())));
+    assert_eq!(expiry("1127"), Some(("11".into(), "2027".into())));
+    assert_eq!(expiry("13/27"), None);
+    assert_eq!(expiry(""), None);
 }

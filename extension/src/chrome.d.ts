@@ -10,7 +10,7 @@ declare namespace chrome {
   namespace tabs {
     type Tab = { id?: number; url?: string };
     function query(q: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
-    function sendMessage(tabId: number, msg: unknown): Promise<unknown>;
+    function sendMessage(tabId: number, msg: unknown, options?: { frameId?: number }): Promise<unknown>;
     const onRemoved: { addListener(cb: (tabId: number) => void): void };
   }
   namespace scripting {

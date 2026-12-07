@@ -67,5 +67,56 @@
   },
   "allSitesBtn": {
     "message": "Allow on all websites"
+  },
+  "strongPassword": {
+    "message": "Strong password"
+  },
+  "useStrong": {
+    "message": "Use this password"
+  },
+  "otpHead": {
+    "message": "Two-factor code"
+  },
+  "payWith": {
+    "message": "Pay with"
+  },
+  "fillAddress": {
+    "message": "Fill in address"
+  },
+  "saveLogin": {
+    "message": "Save login?"
+  },
+  "updateLogin": {
+    "message": "Update password?"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "update": {
+    "message": "Update"
+  },
+  "notNow": {
+    "message": "Not now"
+  },
+  "neverHere": {
+    "message": "Never here"
+  },
+  "saved": {
+    "message": "Saved in AnotherKeepass"
+  },
+  "saveFailed": {
+    "message": "Not saved"
+  },
+  "passkeys": {
+    "message": "Passkeys from AnotherKeepass"
+  },
+  "passkeysHint": {
+    "message": "Websites asking for a passkey get it from your vault. Security keys and phones still work."
+  },
+  "neverList": {
+    "message": "Never asked to save on"
+  },
+  "forget": {
+    "message": "Remove"
   }
 }

@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+- **Extension: save and update logins.** After you sign in or sign up, a bar asks "Save
+  login?" or "Update password?", with "Not now" and "Never here" (sites can be taken off that
+  list again in the popup).
+- **Extension: password generator** in sign-up and change-password fields: the list offers a
+  strong password and fills it into both fields.
+- **Extension: two-factor codes** fill into code fields, also into a row of one-digit boxes.
+- **Extension: credit cards** fill into payment forms (number, also split into four boxes or
+  into the frames of a payment provider, expiry as one field or two lists, holder, CVC). The
+  list shows only the last four digits; the full card comes after a yes in the app or with
+  "Allow all".
+- **Extension: addresses** fill into address forms in English, German, French and Spanish
+  (name, company, street and house number, postal code, city, country lists, email, phone,
+  birthday).
+- **Extension: passkeys** from the vault on websites; when the vault has none, or you cancel,
+  the browser's own passkey dialog takes over. Can be turned off in the popup.
+- **Identities** now have separate fields for first and last name, company, postal code, city
+  and country. Older identities with one name and one address field keep working.
 
 - **Allow all:** the access dialog has an "Allow all" button, and the connection dialog a
   switch for it: that browser then gets every matching login on every site without asking.

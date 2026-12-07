@@ -184,6 +184,19 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
             </div>
           </>
         )}
+        {ask.kind === 'fill' && (
+          <>
+            <h3><Icon n={ask.what === 'card' ? 'credit_card' : 'badge'} />{ask.what === 'card' ? t.brFillCardTitle : t.brFillIdTitle}</h3>
+            <p className="dialog-body">{ask.what === 'card' ? t.brFillCardBody : t.brFillIdBody} <b>{ask.title || t.untitled}</b>
+              {ask.site && <> · {ask.site}</>}</p>
+            <div className="row">
+              <button className="btn text" autoFocus onClick={deny}>{t.brDeny}</button>
+              <button className="btn tonal" disabled={!armed} title={t.brTrustAllHint} onClick={() => onAnswer({ ok: true, trustAll: true })}>
+                <Icon n="done_all" />{t.brAllowAll}</button>
+              <button className="btn filled" disabled={!armed} onClick={() => onAnswer({ ok: true })}><Icon n="check" />{t.brAllow}</button>
+            </div>
+          </>
+        )}
         {ask.kind === 'update' && (
           <>
             <h3><Icon n="sync_lock" />{t.brUpdateTitle}</h3>

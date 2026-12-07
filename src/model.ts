@@ -57,7 +57,8 @@ export const PINNED_TAG = 'pinned';
 const NAME: Partial<Record<keyof Strings, string>> = {
   username: 'UserName', password: 'Password', website: 'URL', totp: 'otp',
   cardholder: 'Cardholder', number: 'Card number', expires: 'Card expiry', cvc: 'CVC', pin: 'PIN',
-  fullName: 'Full name', email: 'Email', phone: 'Phone', address: 'Address', birthdate: 'Date of birth',
+  fullName: 'Full name', firstName: 'First name', lastName: 'Last name', company: 'Company', email: 'Email', phone: 'Phone',
+  address: 'Address', postalCode: 'Postal code', city: 'City', country: 'Country', birthdate: 'Date of birth',
   noteBody: 'Note',
 };
 const KEY_BY_NAME = Object.fromEntries(Object.entries(NAME).map(([k, v]) => [v, k])) as Record<string, keyof Strings>;
@@ -82,7 +83,7 @@ export const searchText = (i: Item) => [
 
 function inferType(names: Set<string>, note: string): ItemType {
   if (names.has('Card number')) return 'card';
-  if (names.has('Full name')) return 'identity';
+  if (['Full name', 'First name', 'Last name'].some(n => names.has(n))) return 'identity';
   if (['UserName', 'Password', 'URL', 'otp'].some(n => names.has(n))) return 'login';
   return note ? 'note' : 'other';
 }

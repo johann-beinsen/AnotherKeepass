@@ -9,7 +9,7 @@ const CLIENT_ID = 'anotherkeepass-extension';
 export type Login = { name: string; login: string; password: string; uuid: string; totp?: string };
 export type State = 'offline' | 'locked' | 'unpaired' | 'ready';
 type Pairing = { id: string; idKey: string };
-type Reply = Record<string, unknown> & { error?: string; errorCode?: string };
+export type Reply = Record<string, unknown> & { error?: string; errorCode?: string };
 
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -126,11 +126,50 @@ export class Link {
 
   /** Logins for a page; the app may ask the user first. */
   async logins(url: string): Promise<Login[] | null> {
-    const keys = Object.values(await pairings()).map(p => ({ id: p.id, key: p.idKey }));
-    const r = await this.call('get-logins', { url, keys });
+    const r = await this.call('get-logins', { url, keys: await keys() });
     if (r.errorCode === E_NO_LOGINS) return [];
     return Array.isArray(r.entries) ? r.entries as Login[] : null;
   }
+
+  /** A fresh random password from the app. */
+  async generate(): Promise<string | null> {
+    const r = await this.call('generate-password');
+    return typeof r.password === 'string' && r.password ? r.password : null;
+  }
+
+  /** Current TOTP code of a login. */
+  async totp(uuid: string): Promise<string | null> {
+    const r = await this.call('get-totp', { uuid, keys: await keys() });
+    return typeof r.totp === 'string' && r.totp ? r.totp : null;
+  }
+
+  /** Saves a new login (no uuid) or updates one; the app may ask first. */
+  async setLogin(url: string, login: string, password: string, uuid = ''): Promise<boolean> {
+    const k = await keys();
+    const r = await this.call('set-login', { url, submitUrl: url, login, password, uuid, id: k[0]?.id ?? '', keys: k });
+    return r.success === 'true';
+  }
+
+  /** Cards or addresses of the vault, without secrets. */
+  async items(kind: 'card' | 'identity'): Promise<Record<string, string>[] | null> {
+    const r = await this.call(kind === 'card' ? 'akp-get-cards' : 'akp-get-identities', { keys: await keys() });
+    return Array.isArray(r.items) ? r.items as Record<string, string>[] : null;
+  }
+
+  /** One full card or address; the app asks unless this browser may read everything. */
+  async item(kind: 'card' | 'identity', uuid: string, url: string): Promise<Record<string, string> | null> {
+    const r = await this.call(kind === 'card' ? 'akp-get-card' : 'akp-get-identity', { uuid, url, keys: await keys() });
+    return r.success === 'true' ? r as Record<string, string> : null;
+  }
+
+  /** WebAuthn through the vault: the credential JSON, or an error code inside `response`. */
+  async passkey(op: 'register' | 'get', publicKey: unknown, origin: string): Promise<Reply> {
+    return this.call(`passkeys-${op}`, { publicKey, origin, keys: await keys() });
+  }
+}
+
+async function keys() {
+  return Object.values(await pairings()).map(p => ({ id: p.id, key: p.idKey }));
 }
 
 async function pairings(): Promise<Record<string, Pairing>> {

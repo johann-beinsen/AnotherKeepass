@@ -13,7 +13,7 @@ const out = join(root, 'dist');
 rmSync(out, { recursive: true, force: true });
 const common = join(out, 'common');
 
-for (const name of ['background', 'popup', 'inline']) {
+for (const name of ['background', 'popup', 'inline', 'bridge', 'passkeys']) {
   await build({
     configFile: false,
     logLevel: 'warn',

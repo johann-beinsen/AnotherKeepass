@@ -45,7 +45,7 @@ pub(super) fn test_associate(host: &dyn Host, s: &mut Session, p: &Value) -> Act
 
 pub(super) struct Site {
     scheme: String,
-    host: String,
+    pub(super) host: String,
     port: Option<u16>,
     full: String,
     no_query: String,
@@ -234,17 +234,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
         let remember = answer.as_ref().and_then(|a| a["remember"].as_bool()).unwrap_or(false);
         // "allow everything for this connection": every site, from now on
         if answer.as_ref().and_then(|a| a["trustAll"].as_bool()) == Some(true) {
-            let mut map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
-            for vid in &vault_ids {
-                let Some(v) = map.get_mut(vid) else { continue };
-                let ids = matching_ids(v, &keys);
-                for id in &ids {
-                    v.db_mut().meta.custom_data.insert(format!("{TRUST_PREFIX}{id}"), cd_item("true".into()));
-                }
-                if !ids.is_empty() {
-                    let _ = save_and_notify(host, vid, v);
-                }
-            }
+            trust_connection(host, &vault_ids, &keys);
             for f in found.iter_mut().filter(|f| f.3.is_none()) {
                 f.3 = Some(true);
             }

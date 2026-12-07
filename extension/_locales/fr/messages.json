@@ -67,5 +67,56 @@
   },
   "allSitesBtn": {
     "message": "Autoriser sur tous les sites"
+  },
+  "strongPassword": {
+    "message": "Mot de passe fort"
+  },
+  "useStrong": {
+    "message": "Utiliser ce mot de passe"
+  },
+  "otpHead": {
+    "message": "Code à deux facteurs"
+  },
+  "payWith": {
+    "message": "Payer avec"
+  },
+  "fillAddress": {
+    "message": "Remplir l’adresse"
+  },
+  "saveLogin": {
+    "message": "Enregistrer l’identifiant ?"
+  },
+  "updateLogin": {
+    "message": "Mettre à jour le mot de passe ?"
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "update": {
+    "message": "Mettre à jour"
+  },
+  "notNow": {
+    "message": "Pas maintenant"
+  },
+  "neverHere": {
+    "message": "Jamais ici"
+  },
+  "saved": {
+    "message": "Enregistré dans AnotherKeepass"
+  },
+  "saveFailed": {
+    "message": "Non enregistré"
+  },
+  "passkeys": {
+    "message": "Clés d’accès d’AnotherKeepass"
+  },
+  "passkeysHint": {
+    "message": "Les sites qui demandent une clé d’accès la reçoivent de votre coffre. Les clés de sécurité et le téléphone fonctionnent toujours."
+  },
+  "neverList": {
+    "message": "Jamais proposer d’enregistrer sur"
+  },
+  "forget": {
+    "message": "Retirer"
   }
 }

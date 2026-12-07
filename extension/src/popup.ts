@@ -80,5 +80,22 @@ function row(tabId: number, l: Login) {
   return el('li', {}, fill, copy(l.login, t('copyUser')), copy(l.password, t('copyPassword')));
 }
 
+/** Settings below the list: passkeys on/off, sites where saving was turned off. */
+async function footer() {
+  const f = document.querySelector('footer')!;
+  const s = await chrome.storage.local.get('passkeys');
+  const box = document.createElement('input');
+  Object.assign(box, { type: 'checkbox', className: 'switch', checked: s.passkeys !== false });
+  box.addEventListener('change', () => chrome.storage.local.set({ passkeys: box.checked }));
+  const opt = el('label', { className: 'opt' }, el('span', {}, el('b', { textContent: t('passkeys') }), el('small', { textContent: t('passkeysHint') })), box);
+  const never = await ask<string[]>({ type: 'neverSave' });
+  const list = never.length ? [el('p', { className: 'label', textContent: t('neverList') }), el('ul', { className: 'never' }, ...never.map(h => {
+    const li = el('li', {}, el('span', { textContent: h }), button(t('forget'), async () => { await ask({ type: 'forgetNever', host: h }); footer(); }, 'link'));
+    return li;
+  }))] : [];
+  f.replaceChildren(opt, ...list);
+}
+
 document.documentElement.lang = chrome.i18n.getUILanguage();
 render();
+footer();

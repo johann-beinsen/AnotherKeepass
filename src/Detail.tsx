@@ -21,7 +21,8 @@ export const Generator = lazy(() => import('./GeneratorDialog'));
 const FIELD_ICON: Partial<Record<keyof Strings, string>> = {
   username: 'person', password: 'key', website: 'language', cardholder: 'badge', number: 'credit_card',
   expires: 'event', cvc: 'password', pin: 'pin', totp: 'timer', noteBody: 'notes',
-  fullName: 'person', email: 'mail', phone: 'call', address: 'home', birthdate: 'cake',
+  fullName: 'person', firstName: 'person', lastName: 'person', company: 'business', email: 'mail', phone: 'call',
+  address: 'home', postalCode: 'markunread_mailbox', city: 'location_city', country: 'public', birthdate: 'cake',
 };
 const MULTILINE = new Set<keyof Strings>(['noteBody', 'address']);
 

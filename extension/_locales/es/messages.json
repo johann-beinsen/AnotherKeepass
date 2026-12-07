@@ -67,5 +67,56 @@
   },
   "allSitesBtn": {
     "message": "Permitir en todos los sitios"
+  },
+  "strongPassword": {
+    "message": "Contraseña segura"
+  },
+  "useStrong": {
+    "message": "Usar esta contraseña"
+  },
+  "otpHead": {
+    "message": "Código de dos factores"
+  },
+  "payWith": {
+    "message": "Pagar con"
+  },
+  "fillAddress": {
+    "message": "Rellenar dirección"
+  },
+  "saveLogin": {
+    "message": "¿Guardar inicio de sesión?"
+  },
+  "updateLogin": {
+    "message": "¿Actualizar contraseña?"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "update": {
+    "message": "Actualizar"
+  },
+  "notNow": {
+    "message": "Ahora no"
+  },
+  "neverHere": {
+    "message": "Nunca aquí"
+  },
+  "saved": {
+    "message": "Guardado en AnotherKeepass"
+  },
+  "saveFailed": {
+    "message": "No guardado"
+  },
+  "passkeys": {
+    "message": "Llaves de acceso de AnotherKeepass"
+  },
+  "passkeysHint": {
+    "message": "Los sitios que piden una llave de acceso la obtienen de tu bóveda. Las llaves de seguridad y el móvil siguen funcionando."
+  },
+  "neverList": {
+    "message": "Nunca preguntar para guardar en"
+  },
+  "forget": {
+    "message": "Quitar"
   }
 }

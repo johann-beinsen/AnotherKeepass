@@ -22,11 +22,13 @@ use crate::passkeys;
 use crate::vault::{OpenVault, VaultDto, Vaults};
 
 mod actions;
+mod items;
 #[cfg(test)]
 pub(crate) mod tests;
 mod webauthn;
 
 use actions::*;
+use items::*;
 use webauthn::*;
 
 /// Reported to the extension; it enables features by version (2.7.x = current protocol).
@@ -121,6 +123,12 @@ pub enum Ask {
     PasskeyGet {
         rp_id: String,
         entries: Vec<Value>,
+    },
+    /// own extension: fill a card or an address (`what`: "card" | "identity") into `site`
+    Fill {
+        what: &'static str,
+        title: String,
+        site: String,
     },
 }
 
@@ -273,6 +281,11 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         "delete-entry" => delete_entry(host, s, p),
         "passkeys-register" => passkeys_register(host, s, p),
         "passkeys-get" => passkeys_get(host, s, p),
+        // own extension only (browser_ws): cards and addresses
+        "akp-get-cards" => list_items(host, s, p, Kind::Card),
+        "akp-get-card" => get_item(host, s, p, Kind::Card),
+        "akp-get-identities" => list_items(host, s, p, Kind::Identity),
+        "akp-get-identity" => get_item(host, s, p, Kind::Identity),
         _ => Err(E_INCORRECT_ACTION),
     };
 
@@ -351,6 +364,21 @@ fn matching_ids(v: &OpenVault, keys: &[(String, String)]) -> Vec<String> {
 /// One of these connections may read every login of the vault without asking.
 fn trusted(v: &OpenVault, ids: &[String]) -> bool {
     ids.iter().any(|id| cd_string(v.db().meta.custom_data.get(&format!("{TRUST_PREFIX}{id}"))).as_deref() == Some("true"))
+}
+
+/// "Allow all": these vaults trust the connections the keys belong to from now on.
+fn trust_connection(host: &dyn Host, vault_ids: &[String], keys: &[(String, String)]) {
+    let Ok(mut map) = host.vaults().0.lock() else { return };
+    for vid in vault_ids {
+        let Some(v) = map.get_mut(vid) else { continue };
+        let ids = matching_ids(v, keys);
+        for id in &ids {
+            v.db_mut().meta.custom_data.insert(format!("{TRUST_PREFIX}{id}"), cd_item("true".into()));
+        }
+        if !ids.is_empty() {
+            let _ = save_and_notify(host, vid, v);
+        }
+    }
 }
 
 /// Removes all browser connections (and their "trust all") from the open vaults; returns how many.

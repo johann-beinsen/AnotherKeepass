@@ -30,3 +30,17 @@ main { padding: 0 14px 14px; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .icon-btn svg { width: 18px; height: 18px; fill: currentColor; vertical-align: middle; }
 .banner { margin: 0 14px 12px; padding: 4px 12px 12px; border-radius: 12px; background: var(--surface-high); }
+footer { padding: 10px 14px 14px; border-top: 1px solid color-mix(in srgb, var(--outline) 35%, transparent); }
+.opt { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.opt span { flex: 1; display: grid; }
+.opt small, .label { color: var(--on-surface-var); }
+.label { margin: 12px 0 4px; font-size: 12px; }
+.switch { appearance: none; flex: none; width: 36px; height: 20px; border-radius: 999px; margin: 0; cursor: pointer;
+  background: var(--surface-high); border: 2px solid var(--outline); position: relative; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--outline); transition: left .15s; }
+.switch:checked { background: var(--primary); border-color: var(--primary); }
+.switch:checked::after { left: 18px; background: var(--on-primary); }
+.never { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.never li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.link { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 0; }

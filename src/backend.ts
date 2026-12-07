@@ -76,7 +76,8 @@ export type BrowserAsk =
   | { id: number; kind: 'update'; title: string; username: string }
   | { id: number; kind: 'delete'; title: string; username: string }
   | { id: number; kind: 'passkeyRegister'; rpId: string; username: string; existing: PasskeyEntry[] }
-  | { id: number; kind: 'passkeyGet'; rpId: string; entries: PasskeyEntry[] };
+  | { id: number; kind: 'passkeyGet'; rpId: string; entries: PasskeyEntry[] }
+  | { id: number; kind: 'fill'; what: 'card' | 'identity'; title: string; site: string };
 export interface PasskeyEntry { vault: string; uuid: string; title: string; username: string }
 
 export interface Backend {

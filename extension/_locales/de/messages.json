@@ -67,5 +67,56 @@
   },
   "allSitesBtn": {
     "message": "Auf allen Websites erlauben"
+  },
+  "strongPassword": {
+    "message": "Starkes Passwort"
+  },
+  "useStrong": {
+    "message": "Dieses Passwort verwenden"
+  },
+  "otpHead": {
+    "message": "Zwei-Faktor-Code"
+  },
+  "payWith": {
+    "message": "Bezahlen mit"
+  },
+  "fillAddress": {
+    "message": "Adresse ausfüllen"
+  },
+  "saveLogin": {
+    "message": "Login speichern?"
+  },
+  "updateLogin": {
+    "message": "Passwort aktualisieren?"
+  },
+  "save": {
+    "message": "Speichern"
+  },
+  "update": {
+    "message": "Aktualisieren"
+  },
+  "notNow": {
+    "message": "Nicht jetzt"
+  },
+  "neverHere": {
+    "message": "Nie hier"
+  },
+  "saved": {
+    "message": "In AnotherKeepass gespeichert"
+  },
+  "saveFailed": {
+    "message": "Nicht gespeichert"
+  },
+  "passkeys": {
+    "message": "Passkeys aus AnotherKeepass"
+  },
+  "passkeysHint": {
+    "message": "Websites, die einen Passkey verlangen, bekommen ihn aus deinem Tresor. Sicherheitsschlüssel und Handy gehen weiterhin."
+  },
+  "neverList": {
+    "message": "Nie zum Speichern fragen auf"
+  },
+  "forget": {
+    "message": "Entfernen"
   }
 }

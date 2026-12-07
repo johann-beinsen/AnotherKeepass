@@ -96,6 +96,16 @@ needs no registry entries, which is why it works the same in the Microsoft Store
   (popover), only trusted clicks and keys pick. It gets logins without passwords; the
   background hands out the password of the picked login only, and only to the frame that
   fetched the list for the same URL.
+- `fields.ts` decides per form what each field is (login, new password, one-time code,
+  card, address) from `autocomplete`, names, placeholders and labels; `autofill.ts` fills a
+  group. `background.ts` answers lists without secrets and hands out the picked item only.
+- Saving: `inline.ts` sees a login being sent (submit, a submit-like button, Enter), the
+  background keeps it for two minutes and the top frame shows the bar; `set-login` saves it.
+- Cards and addresses travel only over the own WebSocket: `akp-get-cards/-identities` (lists)
+  and `akp-get-card/-identity` (one item, `Ask::Fill` unless trusted) in `browser/items.rs`.
+- Passkeys: `passkeys.ts` runs in the page's world and wraps `navigator.credentials`;
+  `bridge.ts` passes requests to the background, which adds the origin from the browser and
+  calls `passkeys-register/get`.
 - Access per connection: "Allow all" in the app stores `AKP_BROWSER_TRUST_<name>` next to
   `KPXC_BROWSER_<name>` in the vault; Settings > Browser > "Disconnect all browsers" removes
   both.

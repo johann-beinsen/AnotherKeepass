@@ -49,6 +49,10 @@ the Store), so this is the version most people run.
   asking; Settings > Browser > "Disconnect all browsers" takes that back. In web pages the
   extension's list sits in a closed shadow root in the top layer, reacts only to real clicks
   and keys, and receives a password only for the login you pick.
+  Cards and addresses are given only to the own extension, never through the KeePassXC
+  pipe. Lists show no secrets (cards: last four digits); the full card or address needs a
+  yes in the app unless the connection may read everything. For passkeys the extension
+  takes the website's origin from the browser, never from the page.
 - **Account data** (Vaultwarden tokens) is encrypted with Windows DPAPI for your user.
   The master password is never stored. Windows Hello quick unlock keeps the key only in
   memory, never in a file; turning the option off or quitting forgets it.

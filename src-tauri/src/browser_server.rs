@@ -133,6 +133,7 @@ impl Host for AppHost {
                 json!({ "id": id, "kind": "passkeyRegister", "rpId": rp_id, "username": username, "existing": existing })
             }
             Ask::PasskeyGet { rp_id, entries } => json!({ "id": id, "kind": "passkeyGet", "rpId": rp_id, "entries": entries }),
+            Ask::Fill { what, title, site } => json!({ "id": id, "kind": "fill", "what": what, "title": title, "site": site }),
         };
         let _ = self.app.emit("akp-browser-ask", payload);
         desktop::show_main(&self.app);

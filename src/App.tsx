@@ -49,8 +49,9 @@ const TEMPLATES: Partial<Record<ItemType, Field[]>> = {
     { key: 'cvc', value: '', kind: 'hidden' }, { key: 'pin', value: '', kind: 'hidden' },
   ],
   identity: [
-    { key: 'fullName', value: '' }, { key: 'email', value: '' }, { key: 'phone', value: '' },
-    { key: 'address', value: '' }, { key: 'birthdate', value: '', kind: 'date' },
+    { key: 'firstName', value: '' }, { key: 'lastName', value: '' }, { key: 'email', value: '' }, { key: 'phone', value: '' },
+    { key: 'company', value: '' }, { key: 'address', value: '' }, { key: 'postalCode', value: '' }, { key: 'city', value: '' },
+    { key: 'country', value: '' }, { key: 'birthdate', value: '', kind: 'date' },
   ],
 };
 
