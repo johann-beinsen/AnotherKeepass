@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **Own browser extension (preview):** `extension/` holds a first AnotherKeepass extension for
   Chrome, Edge and Firefox. It connects to the app over a local port instead of native
