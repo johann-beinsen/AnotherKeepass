@@ -40,3 +40,103 @@
     })
     .catch(() => {});
 })();
+
+// Support form (#support). Posts to the Apps Script web app in data-endpoint, which mails the
+// message and returns a ticket number. With no endpoint set, falls back to a prepared mailto link.
+(() => {
+  const form = document.getElementById('support-form');
+  if (!form) return;
+  const en = document.documentElement.lang === 'en';
+  const t = en ? {
+    sending: 'Sending…', send: 'Send', email: 'Please enter a valid email address.',
+    message: 'Please describe your request in at least 10 characters.',
+    ok: 'Thanks, your message has arrived. Your ticket number:',
+    okNote: 'Keep it for any follow-up. I usually reply within a few days.',
+    mail: 'Your email program should open with the message. Please send it from there. Ticket number:',
+    busy: 'Too many requests right now. Please try again later or write to',
+    fail: 'Sending did not work. Please write to', copy: 'Copy', copied: 'Copied',
+  } : {
+    sending: 'Wird gesendet …', send: 'Absenden', email: 'Bitte gib eine gültige E-Mail-Adresse an.',
+    message: 'Bitte beschreib dein Anliegen in mindestens 10 Zeichen.',
+    ok: 'Danke, deine Nachricht ist angekommen. Deine Ticketnummer:',
+    okNote: 'Gib sie bei Rückfragen an. Ich antworte meist innerhalb weniger Tage.',
+    mail: 'Dein Mailprogramm sollte sich mit der Nachricht öffnen. Bitte dort absenden. Ticketnummer:',
+    busy: 'Gerade zu viele Anfragen. Bitte versuch es später noch einmal oder schreib an',
+    fail: 'Das Senden hat nicht geklappt. Bitte schreib direkt an', copy: 'Kopieren', copied: 'Kopiert',
+  };
+  const status = form.querySelector('.support-status');
+  const button = form.querySelector('button[type="submit"]');
+  const to = form.dataset.mailto;
+
+  const localTicket = () => {
+    const abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    const r = crypto.getRandomValues(new Uint8Array(5));
+    const d = new Date();
+    const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    return 'AK-' + ymd + '-' + Array.from(r, b => abc[b % abc.length]).join('');
+  };
+
+  const show = (kind, text, { ticket, note, mail } = {}) => {
+    status.className = 'support-status ' + kind;
+    status.replaceChildren();
+    const p = document.createElement('p');
+    p.style.margin = '0';
+    p.append(text + ' ');
+    if (ticket) {
+      p.append(document.createElement('br'));
+      const code = document.createElement('span');
+      code.className = 'ticket';
+      code.textContent = ticket;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = t.copy;
+      copy.addEventListener('click', () => navigator.clipboard.writeText(ticket).then(() => { copy.textContent = t.copied; }));
+      p.append(code, copy);
+    } else if (mail) {
+      const a = document.createElement('a');
+      a.href = 'mailto:' + to;
+      a.textContent = to;
+      p.append(a, '.');
+    }
+    status.append(p);
+    if (note) { const n = document.createElement('p'); n.style.margin = '6px 0 0'; n.textContent = note; status.append(n); }
+  };
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = form.elements;
+    f.email.setAttribute('aria-invalid', String(!f.email.checkValidity() || !f.email.value.trim()));
+    f.message.setAttribute('aria-invalid', String(f.message.value.trim().length < 10));
+    if (f.email.getAttribute('aria-invalid') === 'true') { show('err', t.email); f.email.focus(); return; }
+    if (f.message.getAttribute('aria-invalid') === 'true') { show('err', t.message); f.message.focus(); return; }
+
+    const data = new URLSearchParams(new FormData(form));
+    data.set('lang', en ? 'en' : 'de');
+    data.set('os', navigator.userAgentData?.platform || navigator.platform || '');
+
+    if (!form.dataset.endpoint) {
+      const ticket = localTicket();
+      const topic = f.topic.options[f.topic.selectedIndex].text;
+      const body = `${f.message.value.trim()}\n\n--\nTicket: ${ticket}\n${en ? 'Topic' : 'Thema'}: ${topic}\nVersion: ${f.version.value || '-'}\nSystem: ${data.get('os') || '-'}`;
+      location.href = `mailto:${to}?subject=${encodeURIComponent(`[${ticket}] ${topic}`)}&body=${encodeURIComponent(body)}`;
+      show('ok', t.mail, { ticket });
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = t.sending;
+    try {
+      const r = await fetch(form.dataset.endpoint, { method: 'POST', body: data });
+      const res = await r.json();
+      if (res.ok) { form.reset(); show('ok', t.ok, { ticket: res.ticket, note: t.okNote }); }
+      else if (res.error === 'email') { show('err', t.email); f.email.focus(); }
+      else if (res.error === 'message') { show('err', t.message); f.message.focus(); }
+      else show('err', res.error === 'busy' ? t.busy : t.fail, { mail: true });
+    } catch {
+      show('err', t.fail, { mail: true });
+    } finally {
+      button.disabled = false;
+      button.textContent = t.send;
+    }
+  });
+})();

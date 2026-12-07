@@ -31,6 +31,7 @@
       <a href="#designs">Designs</a>
       <a href="#sicherheit">Sicherheit</a>
       <a href="anleitung.html">Dokumentation</a>
+      <a href="#support">Support</a>
       <a href="https://github.com/johann-beinsen/AnotherKeepass"><svg aria-hidden="true"><use href="#i-gh"/></svg> GitHub</a>
       <a href="en/" lang="en" hreflang="en">English</a>
       <a class="nav-dl" href="#download">Download</a>
@@ -43,6 +44,7 @@
         <a href="#sicherheit">Sicherheit</a>
         <a href="#download">Download</a>
         <a href="anleitung.html">Dokumentation</a>
+        <a href="#support">Support</a>
         <a href="https://github.com/johann-beinsen/AnotherKeepass">GitHub</a>
         <a href="en/" lang="en" hreflang="en">English</a>
       </nav>
@@ -326,6 +328,42 @@ npx tauri build</code></pre>
     </div>
   </section>
 
+  <!-- ============ support ============ -->
+  <section id="support" class="sec" aria-labelledby="support-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="support-title" class="h-sec">Support</h2>
+        <p class="muted">Frage, Problem oder Wunsch? Schreib mir hier. Du bekommst eine Ticketnummer und meine Antwort per E-Mail.</p>
+        <p class="muted small">Öffentliche Fehlermeldungen gern auch als <a href="https://github.com/johann-beinsen/AnotherKeepass/issues">GitHub-Issue</a>.</p>
+      </div>
+      <form id="support-form" class="support-form" data-endpoint="https://script.google.com/macros/s/AKfycbzOJtm6_Nr4lUxaRv-D20uainvcwDASm5HIT3SmrIkBH6PKjnyKqiutwf1K0p3B4_U/exec" data-mailto="info@beinsen.eu" novalidate>
+        <p class="support-warn"><strong>Schick niemals Passwörter, Master-Passwörter, Schlüsseldateien oder Tresor-Inhalte.</strong> Für Hilfe brauche ich sie nie.</p>
+        <div class="field-row">
+          <label class="field"><span>Thema</span>
+            <select name="topic">
+              <option value="question">Frage</option>
+              <option value="bug">Fehler</option>
+              <option value="feature">Wunsch / Idee</option>
+              <option value="security">Sicherheitslücke</option>
+              <option value="other">Sonstiges</option>
+            </select>
+          </label>
+          <label class="field"><span>Version <small>(optional)</small></span><input name="version" maxlength="40" placeholder="z.&nbsp;B. 0.4.1" autocomplete="off"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>Name <small>(optional)</small></span><input name="name" maxlength="100" autocomplete="name"></label>
+          <label class="field"><span>E-Mail</span><input name="email" type="email" maxlength="200" required autocomplete="email" aria-describedby="support-email-hint"></label>
+        </div>
+        <p id="support-email-hint" class="hint">Nur für die Antwort.</p>
+        <label class="field"><span>Nachricht</span><textarea name="message" rows="7" minlength="10" maxlength="5000" required placeholder="Was ist passiert, was hast du erwartet? Bei Fehlern: Windows oder Linux?"></textarea></label>
+        <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="hint">Mit dem Absenden wird deine Nachricht per E-Mail an mich weitergeleitet. Mehr dazu unter <a href="datenschutz.html#support">Datenschutz</a>.</p>
+        <button class="btn btn-primary" type="submit">Absenden</button>
+        <div class="support-status" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
 </main>
 
 <footer class="site-footer on-dark">
@@ -340,6 +378,7 @@ npx tauri build</code></pre>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass">Quellcode</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/releases">Releases</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/issues">Fehler melden</a></li>
+        <li><a href="#support">Support kontaktieren</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/blob/main/CONTRIBUTING.md">Mitmachen</a></li>
       </ul>
     </div>

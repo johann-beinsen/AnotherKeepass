@@ -31,6 +31,7 @@
       <a href="#themes">Themes</a>
       <a href="#security">Security</a>
       <a href="../anleitung.html" hreflang="de">Guide (German)</a>
+      <a href="#support">Support</a>
       <a href="https://github.com/johann-beinsen/AnotherKeepass"><svg aria-hidden="true"><use href="#i-gh"/></svg> GitHub</a>
       <a href="../" lang="de" hreflang="de">Deutsch</a>
       <a class="nav-dl" href="#download">Download</a>
@@ -43,6 +44,7 @@
         <a href="#security">Security</a>
         <a href="#download">Download</a>
         <a href="../anleitung.html" hreflang="de">Guide (German)</a>
+        <a href="#support">Support</a>
         <a href="https://github.com/johann-beinsen/AnotherKeepass">GitHub</a>
         <a href="../" lang="de" hreflang="de">Deutsch</a>
       </nav>
@@ -309,6 +311,42 @@ npx tauri build</code></pre>
     </div>
   </section>
 
+  <!-- ============ support ============ -->
+  <section id="support" class="sec" aria-labelledby="support-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="support-title" class="h-sec">Support</h2>
+        <p class="muted">A question, a problem or an idea? Write to me here. You get a ticket number, and my reply comes by email.</p>
+        <p class="muted small">Public bug reports are also welcome as a <a href="https://github.com/johann-beinsen/AnotherKeepass/issues">GitHub issue</a>.</p>
+      </div>
+      <form id="support-form" class="support-form" data-endpoint="https://script.google.com/macros/s/AKfycbzOJtm6_Nr4lUxaRv-D20uainvcwDASm5HIT3SmrIkBH6PKjnyKqiutwf1K0p3B4_U/exec" data-mailto="info@beinsen.eu" novalidate>
+        <p class="support-warn"><strong>Never send passwords, master passwords, key files or vault contents.</strong> I never need them to help.</p>
+        <div class="field-row">
+          <label class="field"><span>Topic</span>
+            <select name="topic">
+              <option value="question">Question</option>
+              <option value="bug">Bug</option>
+              <option value="feature">Feature request</option>
+              <option value="security">Security issue</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label class="field"><span>Version <small>(optional)</small></span><input name="version" maxlength="40" placeholder="e.g. 0.4.1" autocomplete="off"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>Name <small>(optional)</small></span><input name="name" maxlength="100" autocomplete="name"></label>
+          <label class="field"><span>Email</span><input name="email" type="email" maxlength="200" required autocomplete="email" aria-describedby="support-email-hint"></label>
+        </div>
+        <p id="support-email-hint" class="hint">Only used to reply.</p>
+        <label class="field"><span>Message</span><textarea name="message" rows="7" minlength="10" maxlength="5000" required placeholder="What happened, and what did you expect? For bugs: Windows or Linux?"></textarea></label>
+        <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="hint">When you send, your message is forwarded to me by email. Details in the <a href="privacy.html#support">privacy notice</a>.</p>
+        <button class="btn btn-primary" type="submit">Send</button>
+        <div class="support-status" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
 </main>
 
 <footer class="site-footer on-dark">
@@ -323,6 +361,7 @@ npx tauri build</code></pre>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass">Source code</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/releases">Releases</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/issues">Report a bug</a></li>
+        <li><a href="#support">Contact support</a></li>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/blob/main/CONTRIBUTING.md">Contribute</a></li>
       </ul>
     </div>
