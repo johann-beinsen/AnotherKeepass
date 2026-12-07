@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2
 
 - **Microsoft Store version, browser:** while the one-time PowerShell step for the browser
   integration is still missing, the main window says so and opens the right settings page. The
