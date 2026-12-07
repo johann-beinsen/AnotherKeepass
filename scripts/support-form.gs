@@ -39,9 +39,9 @@ function doPost(e) {
     if (!underRateLimit()) return json({ ok: false, error: 'busy' });
 
     const ticket = makeTicket();
-    // e.g. "[AK-261207-PD2UR] Fehler: Browser-Erweiterung verbindet sich nicht"
+    // e.g. "AnotherKeepass-Support [AK-261207-PD2UR] Fehler: Browser-Erweiterung verbindet sich nicht"
     const title = oneLine(f.subject) || oneLine(f.message).slice(0, 60);
-    const subject = '[' + ticket + '] ' + TOPICS[f.topic] + ': ' + title;
+    const subject = 'AnotherKeepass-Support [' + ticket + '] ' + TOPICS[f.topic] + ': ' + title;
     const body = [
       'Ticket:   ' + ticket,
       'Thema:    ' + TOPICS[f.topic],

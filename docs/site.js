@@ -120,7 +120,7 @@
       const ticket = localTicket();
       const topic = f.topic.options[f.topic.selectedIndex].text;
       const body = `${f.message.value.trim()}\n\n--\nTicket: ${ticket}\n${en ? 'Topic' : 'Thema'}: ${topic}\nVersion: ${f.version.value || '-'}\nSystem: ${data.get('os') || '-'}`;
-      location.href = `mailto:${to}?subject=${encodeURIComponent(`[${ticket}] ${topic}: ${f.subject.value.trim()}`)}&body=${encodeURIComponent(body)}`;
+      location.href = `mailto:${to}?subject=${encodeURIComponent(`AnotherKeepass-Support [${ticket}] ${topic}: ${f.subject.value.trim()}`)}&body=${encodeURIComponent(body)}`;
       show('ok', t.mail, { ticket });
       return;
     }
