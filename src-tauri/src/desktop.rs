@@ -98,6 +98,9 @@ pub struct DesktopPrefs {
     pub b_proxy_path: String,
     pub backup_before_save: bool,
     pub backup_path: String,
+    /// copies made for the browser extension: clear passwords after `clipboard_seconds`
+    pub clipboard_clear: bool,
+    pub clipboard_seconds: u64,
 }
 
 impl Default for DesktopPrefs {
@@ -155,6 +158,8 @@ impl Default for DesktopPrefs {
             b_proxy_path: String::new(),
             backup_before_save: true,
             backup_path: "{DB_FILENAME}.old.kdbx".into(),
+            clipboard_clear: true,
+            clipboard_seconds: 10,
         }
     }
 }

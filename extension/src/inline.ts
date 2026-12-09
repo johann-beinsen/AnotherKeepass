@@ -5,8 +5,11 @@
 // Everything the page could see lives in a closed shadow root in the top layer (popover), so
 // the page can neither read nor cover it, and only real clicks or key presses act. Secrets are
 // fetched only for the item picked.
+// Against clickjacking (a page hides a form or lays a decoy over the list and lures a click into
+// it): a click counts only once the list has stood still for a moment, not while the page shows
+// something of its own over it, and values go only into fields a person can clearly see.
 import type { Item, ListKind, ListReply, PendingSave } from './background';
-import { type Control, type Group, type Hit, classify } from './fields';
+import { type Control, type Group, type Hit, classify, covered, exposed, opacity, usable } from './fields';
 import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fillNew, fillOtp } from './autofill';
 
 (() => {
@@ -77,23 +80,60 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   const menu = document.createElement('div');
   menu.className = 'menu';
   menu.popover = 'manual';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'AnotherKeepass');
   const bar = document.createElement('div');
   bar.className = 'bar';
   bar.popover = 'manual';
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', 'AnotherKeepass');
+  bar.setAttribute('aria-live', 'polite');
   root.append(style, menu, bar);
   const attach = () => { if (!host.isConnected) document.documentElement.append(host); };
 
   let hits = new Map<Control, Hit>();
   const buttons = new Map<Control, HTMLButtonElement>();
-  const lists = new Map<ListKind, ListReply>(); // fetched once per page (until lock/unlock or pick)
+  const lists = new Map<ListKind, ListReply>(); // fetched once per page (until lock/unlock, save or pick)
+  const loading = new Map<ListKind, Promise<ListReply>>();
   let open: Control | null = null;
+  let showing = 0; // the latest show() wins
   let sel = -1;
+  let query = ''; // typed into the user name field the list belongs to: filters the logins
   let filling = false; // our own focus() calls while filling must not open the list again
   const listed = new WeakSet<Control>(); // fields that already have our listeners
   const kindOf = (el: Control): ListKind | null => {
     const h = hits.get(el);
     return h && !(h.group === 'new' && h.role === 'username') ? KIND[h.group] : null;
   };
+
+  // ---- clickjacking guards
+  const ARM_MS = 400;
+  let armedAt = 0; // clicks into the list count from this moment on
+  const arm = () => { armedAt = performance.now() + ARM_MS; };
+  /** What the page itself has in the top layer (ours sits in a closed shadow root, never matches). */
+  const pageTopLayer = () => {
+    try { return new Set(document.querySelectorAll(':popover-open, dialog:modal, :fullscreen')); } catch { return new Set<Element>(); }
+  };
+  let below = new Set<Element>(); // the page's top-layer elements that lie under our list
+  /** Puts the list on top of everything again and waits a moment before it takes clicks. */
+  function raise() {
+    if (!menu.matches(':popover-open')) return;
+    menu.hidePopover();
+    menu.showPopover();
+    below = pageTopLayer();
+    arm();
+  }
+  /** May a click (or Enter) in the list act now? */
+  function safeToPick(click: boolean): boolean {
+    if (click && performance.now() < armedAt) return false;
+    // something of the page opened over our list since it was shown: it could look like anything
+    if ([...pageTopLayer()].some(el => !below.has(el))) { raise(); return false; }
+    // our layer made see-through by the page
+    return opacity(menu) >= 0.9;
+  }
+  // the page opens a popover or dialog while our list is open: ours goes back on top
+  document.addEventListener('toggle', e => { if ((e as ToggleEvent).newState === 'open' && open) raise(); }, true);
+  document.addEventListener('fullscreenchange', () => { if (open) close(); });
 
   // ---- the button in each field
   function scan() {
@@ -104,8 +144,9 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       if (!kind) continue;
       if (!listed.has(el)) {
         listed.add(el);
-        el.addEventListener('focus', () => { if (!filling && kindOf(el)) show(el); });
+        el.addEventListener('focus', () => { if (!filling && kindOf(el)) show(el, false); });
         el.addEventListener('keydown', e => onKey(e as KeyboardEvent));
+        el.addEventListener('input', e => onInput(e));
       }
       // a button only where it fits (not in code cells, split card numbers or selects)
       if (buttons.has(el) || el instanceof HTMLSelectElement || el.getBoundingClientRect().width < 100) continue;
@@ -113,9 +154,17 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       b.className = 'btn';
       b.tabIndex = -1;
       b.title = 'AnotherKeepass';
+      b.setAttribute('aria-label', 'AnotherKeepass');
       b.innerHTML = svg(BTN_ICON[kind]);
       b.addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the field
-      b.addEventListener('click', e => { if (e.isTrusted) { el.focus(); if (open === el) close(); else show(el); } });
+      b.addEventListener('click', e => {
+        if (!e.isTrusted) return;
+        if (open === el && menu.matches(':popover-open')) { close(); return; }
+        filling = true; // the focus below must not open the quiet way first
+        el.focus();
+        filling = false;
+        show(el, true);
+      });
       root.append(b);
       buttons.set(el, b);
     }
@@ -133,38 +182,70 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   function place() {
     for (const [el, b] of buttons) {
       const r = el.getBoundingClientRect();
-      b.style.display = r.bottom > 0 && r.top < innerHeight && r.width > 0 ? '' : 'none';
+      // no button floating over whatever covers the field (a sticky header, an overlay)
+      b.style.display = r.bottom > 0 && r.top < innerHeight && r.width > 0 && !covered(el, host) ? '' : 'none';
       b.style.left = `${r.right - 30}px`;
       b.style.top = `${r.top + (r.height - 24) / 2}px`;
     }
-    if (open) {
+    if (open && menu.matches(':popover-open')) {
       const r = open.getBoundingClientRect();
       const left = Math.min(Math.max(8, r.right - 300), innerWidth - 308);
-      const below = r.bottom + 6 + 200 < innerHeight || r.top < 220;
+      const under = r.bottom + 6 + 200 < innerHeight || r.top < 220;
       menu.style.left = `${left}px`;
-      menu.style.top = below ? `${r.bottom + 6}px` : '';
-      menu.style.bottom = below ? '' : `${innerHeight - r.top + 6}px`;
+      menu.style.top = under ? `${r.bottom + 6}px` : '';
+      menu.style.bottom = under ? '' : `${innerHeight - r.top + 6}px`;
+      // the list moved (the page moved the field): it must stand still a moment before a click counts
+      const pos = `${menu.style.left} ${menu.style.top} ${menu.style.bottom}`;
+      if (pos !== lastPos) { lastPos = pos; arm(); }
     }
   }
+  let lastPos = '';
 
   // ---- the list under the field
-  async function show(el: Control) {
+  /** `user`: asked for (button, shortcut). Opened by focus alone, the list stays away unless it
+   *  has something to pick or the vault waits to be unlocked: no "not reachable" on every login
+   *  field while the app is closed. */
+  async function show(el: Control, user: boolean) {
     const kind = kindOf(el);
-    if (!kind) return;
-    attach();
+    if (!kind || !usable(el)) return;
+    const me = ++showing;
     open = el;
     sel = -1;
-    if (!menu.matches(':popover-open')) menu.showPopover();
-    place();
-    if (!lists.get(kind)?.items) {
-      menu.replaceChildren(head(kind), note(t('checking')));
-      lists.set(kind, await send<ListReply>({ type: 'list', kind }));
-      badge();
+    query = '';
+    if (user) {
+      reveal();
+      if (!lists.get(kind)?.items) menu.replaceChildren(head(kind), note(t('checking')));
     }
-    if (open === el) render();
+    if (!lists.get(kind)?.items) {
+      let p = loading.get(kind);
+      if (!p) {
+        p = send<ListReply>({ type: 'list', kind }).catch((): ListReply => ({ state: 'offline' }));
+        loading.set(kind, p);
+        p.then(r => { lists.set(kind, r); loading.delete(kind); badge(); });
+      }
+      await p;
+    }
+    if (me !== showing || open !== el) return;
+    if (!user) {
+      const r = lists.get(kind);
+      if (!(r?.state === 'locked' || r?.items?.length)) { open = null; return; }
+      reveal();
+    }
+    render();
+  }
+  function reveal() {
+    attach();
+    if (!menu.matches(':popover-open')) {
+      menu.showPopover();
+      below = pageTopLayer();
+      lastPos = '';
+      arm();
+    }
+    place();
   }
   function close() {
     open = null;
+    showing++;
     if (menu.matches(':popover-open')) menu.hidePopover();
   }
   const head = (kind: ListKind) => Object.assign(document.createElement('div'), { className: 'head', textContent: t(HEAD[kind]) });
@@ -176,14 +257,20 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     return b;
   }
   const current = () => (open && kindOf(open)) || null;
+  /** The items of the list, narrowed to what was typed into the user name field. */
+  function shown(kind: ListKind): Item[] {
+    const items = lists.get(kind)?.items ?? [];
+    const q = query.toLowerCase();
+    return q && kind === 'login' ? items.filter(it => `${it.title}\n${it.sub}`.toLowerCase().includes(q)) : items;
+  }
   function render() {
     const kind = current();
     if (!kind) return;
     const r = lists.get(kind);
-    const again = () => { lists.clear(); if (open) show(open); };
+    const again = () => { lists.clear(); if (open) show(open, true); };
     const retry = (msg: object) => async () => {
       menu.replaceChildren(head(kind), note(t('confirmInApp')));
-      await send(msg);
+      await send(msg).catch(() => {});
       again();
     };
     if (!r || r.state === 'offline') return menu.replaceChildren(head(kind), note(t('offline')), action(t('retry'), retry({ type: 'state' })));
@@ -191,12 +278,13 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     if (r.state === 'unpaired') return menu.replaceChildren(head(kind), note(t('unpaired')), action(t('pair'), retry({ type: 'pair' })));
     if (!r.items) return menu.replaceChildren(head(kind), note(t('denied')), action(t('retry'), again));
     if (!r.items.length) return close();
-    menu.replaceChildren(head(kind), ...r.items.map((it, n) => row(kind, it, n)));
+    menu.replaceChildren(head(kind), ...shown(kind).map((it, n) => row(kind, it, n)));
   }
   function row(kind: ListKind, it: Item, n: number) {
     const b = document.createElement('button');
     b.className = 'item' + (n === sel ? ' sel' : '');
     b.tabIndex = -1;
+    b.setAttribute('role', 'menuitem');
     const av = document.createElement('span');
     av.className = 'av';
     if (kind === 'login' || kind === 'otp') av.textContent = (it.title || '?').trim().charAt(0).toUpperCase();
@@ -207,42 +295,70 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       Object.assign(document.createElement('small'), { textContent: it.sub, className: kind === 'new' ? 'mono' : '' }));
     b.append(av, txt);
     b.addEventListener('mousedown', e => e.preventDefault());
-    b.addEventListener('click', e => { if (e.isTrusted) pick(kind, it.uuid); });
+    b.addEventListener('click', e => { if (e.isTrusted && open && safeToPick(true)) pick(kind, it.uuid, open); });
     return b;
   }
   function onKey(e: KeyboardEvent) {
     const kind = current();
-    const items = kind ? lists.get(kind)?.items : null;
-    if (!e.isTrusted || !open || !kind) return;
-    if (e.key === 'Escape' && menu.matches(':popover-open')) { close(); e.preventDefault(); return; }
-    if (!items?.length) return;
+    if (!e.isTrusted || !open || !kind || !menu.matches(':popover-open')) return;
+    if (e.key === 'Escape') { close(); e.preventDefault(); return; }
+    const items = shown(kind);
+    if (!lists.get(kind)?.items?.length || !items.length) return;
     const n = items.length;
     if (e.key === 'ArrowDown') sel = (sel + 1) % n;
     else if (e.key === 'ArrowUp') sel = (sel - 1 + n) % n;
-    else if (e.key === 'Enter' && sel >= 0) pick(kind, items[sel].uuid);
+    else if (e.key === 'Enter' && sel >= 0) { if (safeToPick(false)) pick(kind, items[sel].uuid, open); }
     else return;
     e.preventDefault();
     e.stopPropagation();
+    if (open) render();
+  }
+  /** Typing into the user name field narrows the logins; the list hides when nothing fits. */
+  function onInput(e: Event) {
+    const h = open && hits.get(open);
+    if (!e.isTrusted || !open || e.target !== open || filling || h?.group !== 'login' || h.role !== 'username') return;
+    if (!lists.get('login')?.items?.length) return;
+    query = open.value.trim();
+    sel = -1;
+    if (!shown('login').length) { if (menu.matches(':popover-open')) menu.hidePopover(); return; }
+    reveal();
     render();
   }
 
   // ---- filling
-  async function pick(kind: ListKind, uuid: string) {
-    const from = open;
+  /** Values go only into fields a person can clearly see (fields.ts `exposed`). */
+  const visibleHits = () => new Map([...hits].filter(([el]) => exposed(el, host)));
+  function warnHidden(el: Control) {
+    open = el;
+    reveal();
+    menu.replaceChildren(note(t('hiddenField')));
+    setTimeout(() => { if (open === el && !menu.querySelector('.item')) close(); }, 4000);
+  }
+  async function pick(kind: ListKind, uuid: string, from: Control) {
     close();
-    if (!from) return;
-    const data = await send<Record<string, string> | null>({ type: 'pick', kind, uuid, token });
+    hits = classify();
+    if (!hits.has(from) || !exposed(from, host)) return warnHidden(from);
+    const data = await send<Record<string, string> | null>({ type: 'pick', kind, uuid, token }).catch(() => null);
     if (!data) return;
+    const safe = visibleHits();
+    if (!safe.has(from)) return warnHidden(from);
     filling = true;
     try {
-      if (kind === 'login') fillLogin(from, hits, data as { login: string; password: string });
-      else if (kind === 'new') { fillNew(from, hits, data.password); lists.delete('new'); } // next time a fresh one
-      else if (kind === 'otp' && data.code) fillOtp(from, hits, data.code);
-      else if (kind === 'card') fillCard(from, hits, data as CardData);
-      else if (kind === 'identity') fillIdentity(from, hits, data as IdentityData);
+      if (kind === 'login') fillLogin(from, safe, data as { login: string; password: string });
+      else if (kind === 'new') { fillNew(from, safe, data.password); lists.delete('new'); } // next time a fresh one
+      else if (kind === 'otp' && data.code) fillOtp(from, safe, data.code);
+      else if (kind === 'card') fillCard(from, safe, data as CardData);
+      else if (kind === 'identity') fillIdentity(from, safe, data as IdentityData);
     } finally {
       filling = false;
     }
+  }
+
+  /** Alt+Shift+L in a recognised field: the list, or the only login straight away. */
+  async function command(el: Control) {
+    await show(el, true);
+    const items = open === el && kindOf(el) === 'login' ? lists.get('login')?.items : null;
+    if (items?.length === 1 && safeToPick(false)) pick('login', items[0].uuid, el);
   }
 
   // ---- seeing a login being sent (for "Save login?")
@@ -251,7 +367,9 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     hits = classify();
     const group = [...hits].filter(([el]) => el.form === form);
     const value = (g: Group, role: string) => group.find(([el, h]) => h.group === g && h.role === role && el.value)?.[0].value ?? '';
-    const password = value('new', 'password') || value('login', 'password');
+    const news = group.filter(([el, h]) => h.group === 'new' && h.role === 'password' && el.value).map(([el]) => el.value);
+    // a change-password form: the new password is the one typed twice
+    const password = news.find((v, i) => news.indexOf(v) !== i) ?? news[news.length - 1] ?? value('login', 'password');
     const username = value('login', 'username') || value('new', 'username');
     if (!password && !username) return;
     const sig = `${location.href}\n${username}\n${password}`;
@@ -271,19 +389,23 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   }, true);
   document.addEventListener('keydown', e => {
     const el = e.target as Control;
-    if (e.isTrusted && e.key === 'Enter' && hits.get(el) && ['login', 'new'].includes(hits.get(el)!.group)) capture(el.form);
+    if (!e.isTrusted || e.key !== 'Enter') return;
+    if (open === el && sel >= 0 && menu.matches(':popover-open')) return; // Enter picks from our list, sends nothing
+    if (hits.get(el) && ['login', 'new'].includes(hits.get(el)!.group)) capture(el.form);
   }, true);
 
   // ---- "Save login?" bar (top frame only)
+  let barArmedAt = 0;
   async function offerSave() {
     if (!top) return;
     const p = await send<PendingSave | null>({ type: 'pending' }).catch(() => null);
     if (!p) return;
     attach();
     const answer = (a: 'save' | 'later' | 'never') => async () => {
-      if (a !== 'save') { send({ type: 'saveAnswer', answer: a }); bar.hidePopover(); return; }
+      if (performance.now() < barArmedAt) return;
+      if (a !== 'save') { send({ type: 'saveAnswer', answer: a }).catch(() => {}); bar.hidePopover(); return; }
       bar.replaceChildren(Object.assign(document.createElement('div'), { className: 'head', textContent: t('confirmInApp') }));
-      const ok = await send<boolean>({ type: 'saveAnswer', answer: 'save' });
+      const ok = await send<boolean>({ type: 'saveAnswer', answer: 'save' }).catch(() => false);
       bar.replaceChildren(Object.assign(document.createElement('div'), { className: 'head', textContent: t(ok ? 'saved' : 'saveFailed') }));
       setTimeout(() => { if (bar.matches(':popover-open')) bar.hidePopover(); }, 2500);
     };
@@ -298,6 +420,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       action(t(p.update ? 'update' : 'save'), answer('save')),
     );
     if (!bar.matches(':popover-open')) bar.showPopover();
+    barArmedAt = performance.now() + ARM_MS;
   }
 
   // ---- keep up with the page
@@ -313,18 +436,24 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   // at most every 300 ms, also on pages that never stop changing
   new MutationObserver(() => { timer ??= setTimeout(() => { timer = undefined; scan(); }, 300); })
     .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden', 'autocomplete'] });
-  chrome.runtime.onMessage.addListener((msg: { type?: string; origin?: string; card?: CardData; token?: string }) => {
-    if (msg?.type === 'locked' || msg?.type === 'unlocked') {
+  type Note = { type?: string; origin?: string; card?: CardData; token?: string };
+  chrome.runtime.onMessage.addListener((msg: Note, _sender: unknown, reply: (r: unknown) => void) => {
+    if (msg?.type === 'locked' || msg?.type === 'unlocked' || msg?.type === 'reset') {
+      // vault locked or unlocked, app gone, a login saved: fetch the lists again
       lists.clear();
       badge();
-      if (open) show(open);
+      if (open && menu.matches(':popover-open')) show(open, true);
     } else if (msg?.type === 'savePending') {
       offerSave();
+    } else if (msg?.type === 'command') {
+      // keyboard shortcut: only the frame with the focus answers
+      const el = document.activeElement as Control | null;
+      if (document.hasFocus() && el && hits.has(el) && kindOf(el)) { reply(true); command(el); }
     } else if (msg?.type === 'fillCard' && msg.card && msg.token !== token && msg.origin === location.origin) {
       // split payment fields in other frames of the same provider
       hits = classify();
       filling = true;
-      try { fillCard(null, hits, msg.card); } finally { filling = false; }
+      try { fillCard(null, visibleHits(), msg.card); } finally { filling = false; }
     }
   });
   scan();

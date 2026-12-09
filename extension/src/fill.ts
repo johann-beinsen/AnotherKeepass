@@ -2,10 +2,12 @@
 // must not use anything from outside its body). Fills the visible password field and the text
 // field before it, firing the events frameworks like React listen to.
 export function fillFields(username: string, password: string): boolean {
+  // clearly visible only: not hidden by an ancestor (opacity 0, visibility) either
   const visible = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
-    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+    return r.width >= 8 && r.height >= 8 && s.visibility !== 'hidden' && s.display !== 'none'
+      && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true });
   };
   const set = (el: HTMLInputElement, value: string) => {
     // the native setter, so controlled inputs see the change

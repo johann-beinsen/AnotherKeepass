@@ -67,6 +67,7 @@ const DESKTOP_KEYS = [
   'browserEnabled', 'bChrome', 'bFirefox', 'bChromium', 'bEdge', 'bBrave', 'bVivaldi', 'bTor', 'bUnlock', 'bMatchScheme',
   'bBestMatch', 'bAllowExpired', 'bSearchAll', 'bNoAccessConfirm', 'bUpdateNoConfirm', 'bKph', 'bUpdateManifests', 'bOwnExtension',
   'bCustomProxy', 'bProxyPath', 'bSkipBasicAuth', 'bLocalhostPasskeys', 'backupBeforeSave', 'backupPath', 'autoReload', 'atRelock', 'atRemember', 'trayStyle', 'quickShortcut', 'sshEnabled', 'sshAuthSock', 'ksImport', 'ksExport',
+  'clipboardClear', 'clipboardSeconds', // copies the browser extension asks for
 ] as const;
 const KNOWN_KEY = 'anotherkeepass.vaults';
 
@@ -778,7 +779,7 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
 
       {showGen && <Suspense fallback={null}><Generator t={t} onClose={() => setShowGen(false)} onCopy={copyText} /></Suspense>}
       {showKeys && <ShortcutsDialog t={t} onClose={() => setShowKeys(false)} />}
-      {ask && <BrowserAskDialog t={t} ask={ask} vaultName={id => vaultList.find(v => v.id === id)?.name ?? ''}
+      {ask && <BrowserAskDialog key={ask.id} t={t} ask={ask} vaultName={id => vaultList.find(v => v.id === id)?.name ?? ''}
         onAnswer={answer => { backend.browserAnswer(ask.id, answer); setAsk(null); }} />}
       {palette && createPortal(
         <div className="scrim palette-scrim" onClick={() => setPalette(false)}>

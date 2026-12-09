@@ -31,15 +31,28 @@
   };
 
   let n = 0;
-  function ask(op: 'register' | 'get', publicKey: unknown): Promise<{ response?: Record<string, unknown>; fallback?: boolean }> {
+  type Answer = { response?: Record<string, unknown>; fallback?: boolean };
+  /** Asks the vault through bridge.ts. Falls back when nobody answers (extension updated or
+   *  turned off while the tab was open); rejects when the page aborts the request. */
+  function ask(op: 'register' | 'get', publicKey: unknown, signal?: AbortSignal | null): Promise<Answer> {
     const id = `${Date.now()}-${++n}-${Math.random().toString(36).slice(2)}`;
-    return new Promise(resolve => {
-      const on = (e: MessageEvent) => {
-        if (e.source !== window || e.data?.akp !== 'passkey-res' || e.data.id !== id) return;
+    return new Promise((resolve, reject) => {
+      const done = () => {
         removeEventListener('message', on);
+        signal?.removeEventListener('abort', abort);
+        clearTimeout(noBridge);
+      };
+      const on = (e: MessageEvent) => {
+        if (e.source !== window || e.data?.id !== id) return;
+        if (e.data.akp === 'passkey-ack') { clearTimeout(noBridge); return; }
+        if (e.data.akp !== 'passkey-res') return;
+        done();
         resolve(e.data);
       };
+      const abort = () => { done(); reject(new DOMException('The operation was aborted.', 'AbortError')); };
+      const noBridge = setTimeout(() => { done(); resolve({ fallback: true }); }, 1500);
       addEventListener('message', on);
+      signal?.addEventListener('abort', abort);
       postMessage({ akp: 'passkey-req', id, op, publicKey }, location.origin);
     });
   }
@@ -85,7 +98,7 @@
   creds.create = async function (options?: CredentialCreationOptions) {
     if (!options?.publicKey) return browserCreate(options);
     aborted(options);
-    const r = await ask('register', plain(options.publicKey));
+    const r = await ask('register', plain(options.publicKey), options.signal);
     aborted(options);
     const res = r.response;
     if (res && typeof res.id === 'string') return credential(res, 'create');
@@ -96,7 +109,7 @@
     // conditional mediation is the browser's autofill UI: leave it to the browser
     if (!options?.publicKey || options.mediation === 'conditional') return browserGet(options);
     aborted(options);
-    const r = await ask('get', plain(options.publicKey));
+    const r = await ask('get', plain(options.publicKey), options.signal);
     aborted(options);
     const res = r.response;
     if (res && typeof res.id === 'string') return credential(res, 'get');

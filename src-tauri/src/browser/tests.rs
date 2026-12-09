@@ -404,8 +404,68 @@ fn card_needs_a_yes_unless_trusted() {
     let cards = c.call(&host, &mut s, "akp-get-cards", json!({ "keys": keys }));
     let uuid = card_uuid(&cards);
     assert_eq!(c.call(&host, &mut s, "akp-get-card", json!({ "uuid": uuid, "keys": keys }))["errorCode"], "6", "denied in the app");
-    host.vaults.0.lock().unwrap().get_mut(&vid).unwrap().db_mut().meta.custom_data.insert(format!("{TRUST_PREFIX}test-browser"), cd_item("true".into()));
+    host.vaults
+        .0
+        .lock()
+        .unwrap()
+        .get_mut(&vid)
+        .unwrap()
+        .db_mut()
+        .meta
+        .custom_data
+        .insert(format!("{TRUST_PREFIX}test-browser"), cd_item("true".into()));
     assert_eq!(c.call(&host, &mut s, "akp-get-card", json!({ "uuid": uuid, "keys": keys }))["cvc"], "987", "trusted: no question");
+}
+
+/// Records what the extension asked the app to copy.
+struct CopyHost {
+    inner: TestHost,
+    copied: std::sync::Mutex<Vec<(String, bool)>>,
+}
+
+impl Host for CopyHost {
+    fn vaults(&self) -> &Vaults {
+        self.inner.vaults()
+    }
+    fn prefs(&self) -> BrowserPrefs {
+        self.inner.prefs()
+    }
+    fn active_vault(&self) -> Option<String> {
+        None
+    }
+    fn ask(&self, ask: Ask) -> Option<Value> {
+        self.inner.ask(ask)
+    }
+    fn vault_changed(&self, _dto: VaultDto) {}
+    fn lock_all(&self) {}
+    fn show_window(&self) {}
+    fn autotype_search(&self, _search: &str) {}
+    fn copy_to_clipboard(&self, text: String, secret: bool) -> bool {
+        self.copied.lock().unwrap().push((text, secret));
+        true
+    }
+}
+
+#[test]
+fn copy_through_the_app_only_for_the_own_extension() {
+    let (inner, mut s, mut c, keys, _) = items_setup(true);
+    let host = CopyHost { inner, copied: Default::default() };
+    // the KeePassXC pipe (no origin) may not use it
+    assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "s3cret", "keys": keys }))["errorCode"], "12");
+    s.origin = Some("chrome-extension://x".into());
+    assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "", "keys": keys }))["errorCode"], "12", "nothing to copy");
+    assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "s3cret", "keys": keys }))["success"], "true");
+    assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "octo", "secret": false, "keys": keys }))["success"], "true");
+    assert_eq!(*host.copied.lock().unwrap(), vec![("s3cret".to_string(), true), ("octo".to_string(), false)]);
+    // a session that never proved its pairing gets nothing
+    let mut fresh = Session { origin: Some("chrome-extension://x".into()), ..Session::default() };
+    let n = SalsaBox::generate_nonce(&mut OsRng);
+    let client_pk = B64.encode(c.secret.public_key().as_bytes());
+    handle(&host, &mut fresh, &json!({ "action": "change-public-keys", "publicKey": client_pk, "nonce": B64.encode(n) }));
+    assert_eq!(fresh.origin.as_deref(), Some("chrome-extension://x"), "the key exchange keeps the origin");
+    let mut c2 = Client { secret: c.secret.clone(), host_pk: Some(fresh.secret.public_key()) };
+    assert_eq!(c2.call(&host, &mut fresh, "akp-copy", json!({ "text": "x", "keys": keys }))["errorCode"], "8");
+    assert_eq!(host.copied.lock().unwrap().len(), 2);
 }
 
 #[test]

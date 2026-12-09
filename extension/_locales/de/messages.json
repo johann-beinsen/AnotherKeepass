@@ -118,5 +118,14 @@
   },
   "forget": {
     "message": "Entfernen"
+  },
+  "copyCode": {
+    "message": "Zwei-Faktor-Code kopieren"
+  },
+  "lock": {
+    "message": "Tresor sperren"
+  },
+  "hiddenField": {
+    "message": "Dieses Feld ist versteckt oder verdeckt, deshalb wurde nichts eingetragen."
   }
 }

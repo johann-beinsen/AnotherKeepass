@@ -59,6 +59,10 @@ cd src-tauri && cargo test --lib
 cargo test --lib browser_pipe_e2e -- --ignored   # browser protocol over a real pipe, tweetnacl client
 ```
 
+Own browser extension: `npm run extension` builds `extension/dist/chrome` and
+`extension/dist/firefox` (load unpacked) plus one zip per browser for the stores, with the
+version from `package.json`.
+
 Browser integration: AnotherKeepass serves the same local socket as KeePassXC, so the
 KeePassXC-Browser extension works through an installed `keepassxc-proxy`. KeePassXC itself
 must not run at the same time. Without KeePassXC, enable "Update native messaging manifests"
@@ -125,7 +129,9 @@ Priority order; these are real gaps.
 - macOS: active window for Auto-Type, native messaging manifests, screen lock signals.
   For 1.0, "Windows only, Linux as preview" is enough if documented.
 - Secret Service on Linux for the "remember 2FA" token (without DPAPI it is not stored now).
-- An own browser extension (Manifest V3): first version in `extension/` (connect, fill, copy);
-  saving logins, TOTP and passkeys still to come. The KeePassXC extension keeps working.
+- The own browser extension (Manifest V3, `extension/`) fills logins, codes, cards and
+  addresses, saves logins and handles passkeys. `npm run extension` builds the store packages
+  (`extension/dist/*.zip`); still to do is the submission to the Chrome Web Store and
+  addons.mozilla.org. The KeePassXC extension keeps working.
 - Settings marked "planned" (custom browser path on Linux/macOS): implement or hide them.
 - The exe (NSIS) installer stays as it is.

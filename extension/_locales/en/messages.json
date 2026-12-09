@@ -118,5 +118,14 @@
   },
   "forget": {
     "message": "Remove"
+  },
+  "copyCode": {
+    "message": "Copy two-factor code"
+  },
+  "lock": {
+    "message": "Lock vault"
+  },
+  "hiddenField": {
+    "message": "This field is hidden or covered by something else, so nothing was filled in."
   }
 }

@@ -72,7 +72,15 @@ fn bind() -> std::io::Result<std::net::TcpListener> {
 
 async fn accept_loop(listener: TcpListener, host: Arc<dyn Host>, notes: broadcast::Sender<String>) {
     loop {
-        let Ok((conn, _)) = listener.accept().await else { continue };
+        let conn = match listener.accept().await {
+            Ok((conn, _)) => conn,
+            Err(e) => {
+                // e.g. out of handles: wait instead of spinning
+                log::warn!("browser-ws accept: {e}");
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                continue;
+            }
+        };
         let p = host.prefs();
         if !(p.enabled && p.own_extension) {
             continue; // switched off: close at once, like nobody listening
@@ -250,6 +258,33 @@ mod tests {
             assert_eq!(r["success"], "true", "{r}");
             assert_eq!(r["nonce"], B64.encode(browser::increment(&nonce)));
             assert!(r["publicKey"].as_str().is_some_and(|k| B64.decode(k).is_ok_and(|k| k.len() == 32)));
+
+            // encrypted calls over the socket: pairing, then an action only the own extension may use
+            use crypto_box::aead::{Aead, AeadCore};
+            let host_pk = crypto_box::PublicKey::from_slice(&B64.decode(r["publicKey"].as_str().unwrap()).unwrap()).unwrap();
+            let cbox = crypto_box::SalsaBox::new(&host_pk, &client);
+            let mut call = async |action: &str, payload: Value| {
+                let n = crypto_box::SalsaBox::generate_nonce(&mut crypto_box::aead::OsRng);
+                let mut p = payload;
+                p["action"] = json!(action);
+                let ct = cbox.encrypt(&n, p.to_string().as_bytes()).unwrap();
+                let r = ask(&mut ws, json!({ "action": action, "message": B64.encode(ct), "nonce": B64.encode(n), "clientID": "ws-test" }))
+                    .await;
+                match r["message"].as_str() {
+                    Some(m) => {
+                        let rn = B64.decode(r["nonce"].as_str().unwrap()).unwrap();
+                        serde_json::from_slice::<Value>(&cbox.decrypt(rn.as_slice().into(), B64.decode(m).unwrap().as_slice()).unwrap())
+                            .unwrap()
+                    }
+                    None => r,
+                }
+            };
+            let id_key = B64.encode([9u8; 32]);
+            let a = call("associate", json!({ "key": B64.encode(client.public_key().as_bytes()), "idKey": id_key })).await;
+            assert_eq!(a["success"], "true", "{a}");
+            let keys = json!([{ "id": a["id"], "key": id_key }]);
+            let cards = call("akp-get-cards", json!({ "keys": keys })).await;
+            assert_eq!(cards["success"], "true", "the socket's extension origin survives the key exchange: {cards}");
 
             notes.send(json!({ "action": "database-locked" }).to_string()).unwrap();
             let mut note = None;

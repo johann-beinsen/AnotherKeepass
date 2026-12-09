@@ -139,8 +139,16 @@ impl Host for AppHost {
         desktop::show_main(&self.app);
         // the extension waits as well; give the user two minutes
         let answer = rx.recv_timeout(Duration::from_secs(120)).ok().flatten();
-        self.pending.lock().ok()?.remove(&id);
+        // still pending = nobody answered in time: take the dialog away, a late click would go nowhere
+        if self.pending.lock().ok()?.remove(&id).is_some() {
+            let _ = self.app.emit("akp-browser-ask-gone", id);
+        }
         answer
+    }
+    fn copy_to_clipboard(&self, text: String, secret: bool) -> bool {
+        let p = desktop::prefs(&self.app);
+        let clear_after = (secret && p.clipboard_clear).then_some(p.clipboard_seconds.max(1));
+        crate::clipboard::copy_secret(text, clear_after).is_ok()
     }
     fn vault_changed(&self, dto: VaultDto) {
         let _ = self.app.emit("akp-vault-updated", dto);

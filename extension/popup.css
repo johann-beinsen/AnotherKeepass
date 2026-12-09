@@ -12,6 +12,9 @@
 body { margin: 0; width: 320px; background: var(--surface); color: var(--on-surface); }
 header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-weight: 700; }
 header img { width: 22px; height: 22px; }
+header span { flex: 1; }
+header .icon-btn { margin: -6px -6px -6px 0; }
+[hidden] { display: none !important; }
 main { padding: 0 14px 14px; }
 .note { margin: 4px 0 12px; color: var(--on-surface-var); }
 .row { display: flex; justify-content: flex-end; gap: 8px; }

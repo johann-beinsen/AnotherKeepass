@@ -49,6 +49,14 @@ the Store), so this is the version most people run.
   asking; Settings > Browser > "Disconnect all browsers" takes that back. In web pages the
   extension's list sits in a closed shadow root in the top layer, reacts only to real clicks
   and keys, and receives a password only for the login you pick.
+  Against clickjacking (a page hides a form, or lays a decoy over the list, and lures a click
+  into it): a click in the list counts only after it has stood still for a moment; when the
+  page opens something of its own over the list, the list goes back on top and waits again;
+  and values go only into fields that are clearly visible (not transparent, not covered by
+  another element). Content scripts cannot ask for the logins of a page or copy anything;
+  only the popup can.
+  Copying from the popup goes through the app: the copy stays out of the Windows clipboard
+  history and passwords are cleared after the app's clipboard timeout.
   Cards and addresses are given only to the own extension, never through the KeePassXC
   pipe. Lists show no secrets (cards: last four digits); the full card or address needs a
   yes in the app unless the connection may read everything. For passkeys the extension

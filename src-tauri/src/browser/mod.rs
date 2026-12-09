@@ -145,6 +145,11 @@ pub trait Host: Send + Sync + 'static {
     fn autotype_search(&self, search: &str);
     /// entries handed to the extension count as used (KeePass "last access", desktop list)
     fn entry_used(&self, _v: &mut OpenVault, _vault: &str, _id: EntryId) {}
+    /// own extension: put text on the clipboard the app's way (no clipboard history; a secret
+    /// is cleared after the app's timeout). False where there is no clipboard.
+    fn copy_to_clipboard(&self, _text: String, _secret: bool) -> bool {
+        false
+    }
 }
 
 // ---------------------------------------------------------------- session crypto
@@ -226,7 +231,9 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         let Some(pk) = B64.decode(key).ok().and_then(|b| PublicKey::from_slice(&b).ok()) else {
             return error_reply(&action, E_CLIENT_KEY_NOT_RECEIVED);
         };
-        *s = Session { client: Some(pk), client_b64: key.to_string(), ..Session::default() };
+        // new keys, new session; where the connection comes from (the WebSocket's extension origin) stays
+        let origin = s.origin.take();
+        *s = Session { client: Some(pk), client_b64: key.to_string(), origin, ..Session::default() };
         return json!({
             "action": action,
             "version": PROTOCOL_VERSION,
@@ -286,6 +293,7 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         "akp-get-card" => get_item(host, s, p, Kind::Card),
         "akp-get-identities" => list_items(host, s, p, Kind::Identity),
         "akp-get-identity" => get_item(host, s, p, Kind::Identity),
+        "akp-copy" => copy(host, s, p),
         _ => Err(E_INCORRECT_ACTION),
     };
 

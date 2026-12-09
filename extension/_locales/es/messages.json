@@ -118,5 +118,14 @@
   },
   "forget": {
     "message": "Quitar"
+  },
+  "copyCode": {
+    "message": "Copiar código de dos factores"
+  },
+  "lock": {
+    "message": "Bloquear bóveda"
+  },
+  "hiddenField": {
+    "message": "Este campo está oculto o tapado por otro elemento, así que no se ha rellenado nada."
   }
 }

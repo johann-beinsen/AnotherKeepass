@@ -11,7 +11,11 @@ export type State = 'offline' | 'locked' | 'unpaired' | 'ready';
 type Pairing = { id: string; idKey: string };
 export type Reply = Record<string, unknown> & { error?: string; errorCode?: string };
 
-const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const b64 = (u: Uint8Array) => {
+  let s = '';
+  for (const b of u) s += String.fromCharCode(b); // no spread: large messages would overflow the stack
+  return btoa(s);
+};
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const utf8 = new TextEncoder();
 // libsodium's sodium_increment: little-endian +1
@@ -50,11 +54,19 @@ export class Link {
       if (!ws) continue;
       this.ws = ws;
       this.keys = nacl.box.keyPair();
-      ws.onmessage = e => this.receive(String(e.data));
-      ws.onclose = () => this.closed();
+      ws.onmessage = e => { if (this.ws === ws) this.receive(String(e.data)); };
+      ws.onclose = () => this.closed(ws);
       const nonce = nacl.randomBytes(24);
-      const r = await this.send({ action: 'change-public-keys', publicKey: b64(this.keys.publicKey), nonce: b64(nonce), clientID: CLIENT_ID });
-      if (r.success !== 'true' || r.nonce !== b64(inc(nonce)) || typeof r.publicKey !== 'string') { ws.close(); continue; }
+      // something else may listen on the port and never answer: give the key exchange 3 seconds
+      const r = await Promise.race([
+        this.send({ action: 'change-public-keys', publicKey: b64(this.keys.publicKey), nonce: b64(nonce), clientID: CLIENT_ID }),
+        new Promise<Reply>(res => setTimeout(() => res({ error: 'timeout', errorCode: 'timeout' }), 3000)),
+      ]);
+      if (r.success !== 'true' || r.nonce !== b64(inc(nonce)) || typeof r.publicKey !== 'string') {
+        this.closed(ws);
+        ws.close();
+        continue;
+      }
       this.hostKey = unb64(r.publicKey);
       // traffic keeps a Chrome MV3 service worker alive while the socket is open
       this.ping = setInterval(() => this.ws?.send(JSON.stringify({ action: 'ping' })), 20_000);
@@ -63,12 +75,15 @@ export class Link {
     return false;
   }
 
-  private closed() {
+  /** The socket `ws` went away; a late close of an earlier, refused socket changes nothing. */
+  private closed(ws: WebSocket) {
+    if (this.ws !== ws) return;
+    const was = !!this.hostKey; // only a connection that worked was "closed"; a refused port is not
     clearInterval(this.ping);
     this.ws = null;
     this.hostKey = null;
     for (const w of this.waiting.splice(0)) w({ error: 'closed', errorCode: 'closed' });
-    this.onNote('closed');
+    if (was) this.onNote('closed');
   }
 
   private receive(text: string) {
@@ -165,6 +180,18 @@ export class Link {
   /** WebAuthn through the vault: the credential JSON, or an error code inside `response`. */
   async passkey(op: 'register' | 'get', publicKey: unknown, origin: string): Promise<Reply> {
     return this.call(`passkeys-${op}`, { publicKey, origin, keys: await keys() });
+  }
+
+  /** Copies through the app: kept out of the Windows clipboard history, secrets cleared after the app's timeout. */
+  async copy(text: string, secret: boolean): Promise<boolean> {
+    const r = await this.call('akp-copy', { text, secret, keys: await keys() });
+    return r.success === 'true';
+  }
+
+  /** Locks the vaults in the app. */
+  async lock(): Promise<boolean> {
+    const r = await this.call('lock-database');
+    return r.success === 'true';
   }
 }
 

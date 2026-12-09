@@ -18,6 +18,8 @@ export function useDesktopEvents({ t, settings, notify, open, vault, items, desk
   const ask = asks[0] ?? null;
 
   useEffect(() => backend.on<BrowserAsk>('akp-browser-ask', a => setAsk(a)), [setAsk]);
+  // nobody answered within two minutes: Rust gave up on it, so the dialog goes too
+  useEffect(() => backend.on<number>('akp-browser-ask-gone', id => setAsks(q => q.filter(a => a.id !== id))), []);
   useEffect(() => backend.on<string>('akp-sync-problem', e => notify(`${t.syncProblem}: ${e}`, true)), [t.syncProblem, notify]);
   useEffect(() => backend.on('akp-vault-reloaded', () => notify(t.vaultReloaded)), [t.vaultReloaded, notify]);
   // a copy left by a failed save was merged back in when the vault opened

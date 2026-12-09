@@ -1,7 +1,9 @@
 // Background of the extension: owns the one connection to the app and answers the popup and
 // the content scripts (inline.ts: lists in fields and the save bar, bridge.ts: passkeys).
-// Logins for a frame are kept only until the vault locks or the frame shows another page; a
-// content script gets the secret of an item only for the one the user picked.
+// Logins for a frame are kept only until the vault locks or the frame shows another site; a
+// content script gets the secret of an item only for the one the user picked. Requests that
+// hand out passwords for any page (the popup's list, copy, fill) come only from the extension's
+// own pages, never from a content script.
 import { Link, type Login, type State } from './link';
 import { fillFields } from './fill';
 
@@ -19,6 +21,9 @@ export type Request =
   | { type: 'pair' }
   | { type: 'logins'; url: string }
   | { type: 'fill'; tabId: number; login: Login }
+  | { type: 'copy'; text: string; secret: boolean }
+  | { type: 'totp'; uuid: string }
+  | { type: 'lock' }
   | { type: 'list'; kind: ListKind }
   | { type: 'pick'; kind: ListKind; uuid: string; token: string }
   | { type: 'capture'; username: string; password: string }
@@ -28,11 +33,15 @@ export type Request =
   | { type: 'neverSave' }
   | { type: 'forgetNever'; host: string };
 
+/** Notes to the popup while it is open. */
+export type PopupNote = { type: 'vault'; action: 'locked' | 'unlocked' | 'closed' };
+
 type Sender = { tab?: { id?: number }; frameId?: number; url?: string };
 type Cached = { url: string; logins: Login[]; generated?: string };
 const cache = new Map<string, Cached>();
 const frameKey = (s: Sender) => `${s.tab?.id}:${s.frameId ?? 0}`;
 const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ''; } };
+const originOf = (url: string) => { try { return new URL(url).origin; } catch { return ''; } };
 
 /** A login seen being submitted, waiting for "Save?" in the tab's top frame. */
 type Pending = { url: string; host: string; username: string; password: string; uuid?: string; at: number };
@@ -41,7 +50,12 @@ const pending = new Map<number, Pending>();
 const lastUser = new Map<number, { host: string; username: string; at: number }>();
 const FRESH = 2 * 60_000;
 
+/** The popup (an extension page, not in a tab) — content scripts always come with a tab. */
+const fromExtension = (s: Sender) => !s.tab && (s.url ?? '').startsWith(chrome.runtime.getURL(''));
+const EXTENSION_ONLY = new Set<Request['type']>(['logins', 'fill', 'copy', 'totp', 'lock', 'neverSave', 'forgetNever']);
+
 chrome.runtime.onMessage.addListener((msg: Request, sender: Sender, reply) => {
+  if (EXTENSION_ONLY.has(msg?.type) && !fromExtension(sender)) { reply(null); return; }
   handle(msg, sender).then(reply, e => reply({ error: String(e) }));
   return true; // answered asynchronously
 });
@@ -52,6 +66,9 @@ async function handle(msg: Request, sender: Sender): Promise<unknown> {
     case 'pair': return link.pair();
     case 'logins': return link.logins(msg.url);
     case 'fill': return fill(msg.tabId, msg.login);
+    case 'copy': return link.copy(msg.text, msg.secret);
+    case 'totp': return link.totp(msg.uuid);
+    case 'lock': return link.lock();
     case 'list': return list(msg.kind, sender);
     case 'pick': return pick(msg.kind, msg.uuid, msg.token, sender);
     case 'capture': return capture(msg.username, msg.password, sender);
@@ -97,8 +114,9 @@ async function list(kind: ListKind, sender: Sender): Promise<ListReply> {
 async function pick(kind: ListKind, uuid: string, token: string, sender: Sender): Promise<unknown> {
   const url = sender.url ?? '';
   const c = cache.get(frameKey(sender));
-  // the frame must still show the page the list was made for
-  const same = c && c.url === url;
+  // the frame must still show the site the list was made for (same origin: single-page apps
+  // change path and hash without a new page)
+  const same = c && originOf(c.url) === originOf(url);
   switch (kind) {
     case 'login': {
       const l = same ? c.logins.find(x => x.uuid === uuid) : undefined;
@@ -110,7 +128,7 @@ async function pick(kind: ListKind, uuid: string, token: string, sender: Sender)
       const card = await link.item('card', uuid, url);
       // payment forms often split number, expiry and CVC into frames of one provider: fill those too
       if (card && sender.tab?.id) {
-        chrome.tabs.sendMessage(sender.tab.id, { type: 'fillCard', origin: new URL(url).origin, card, token }).catch(() => {});
+        chrome.tabs.sendMessage(sender.tab.id, { type: 'fillCard', origin: originOf(url), card, token }).catch(() => {});
       }
       return card;
     }
@@ -145,6 +163,9 @@ async function capture(username: string, password: string, sender: Sender): Prom
     return;
   }
   if ((await neverSave()).includes(host)) return;
+  // no bar while the app is closed or this browser is not connected: saving could not work
+  const state = await link.state();
+  if (state === 'offline' || state === 'unpaired') return;
   const before = lastUser.get(tabId);
   if (!username && before && before.host === host && Date.now() - before.at < FRESH) username = before.username;
   const known = knownLogins(tabId, host);
@@ -166,6 +187,16 @@ function pendingFor(sender: Sender): PendingSave | null {
   return { host: p.host, username: p.username, update: !!p.uuid };
 }
 
+/** Waits for the app's "unlocked" note (the user unlocks in the app); false after `ms`. */
+function unlocked(ms: number): Promise<boolean> {
+  return new Promise(resolve => {
+    const t = setTimeout(() => { waiters.delete(done); resolve(false); }, ms);
+    const done = (ok: boolean) => { clearTimeout(t); waiters.delete(done); resolve(ok); };
+    waiters.add(done);
+  });
+}
+const waiters = new Set<(ok: boolean) => void>();
+
 async function saveAnswer(answer: 'save' | 'later' | 'never', sender: Sender): Promise<boolean> {
   const tabId = sender.tab?.id;
   const p = tabId ? pending.get(tabId) : undefined;
@@ -176,14 +207,25 @@ async function saveAnswer(answer: 'save' | 'later' | 'never', sender: Sender): P
     return true;
   }
   if (answer === 'later') return true;
-  if ((await link.state()) !== 'ready') return false;
+  let state = await link.state();
+  if (state === 'locked') {
+    // "Save" with the vault locked: the app comes up for unlocking, then the save goes on
+    const wait = unlocked(120_000);
+    await link.state(true);
+    if (await wait) state = await link.state();
+  }
+  if (state !== 'ready') return false;
   let uuid = p.uuid;
   if (!uuid) {
     // nothing was looked up on this page: ask the vault now whether this user name exists
     const known = await link.logins(p.url);
     uuid = known?.find(l => l.login === p.username)?.uuid;
   }
-  return link.setLogin(p.url, p.username, p.password, uuid);
+  const ok = await link.setLogin(p.url, p.username, p.password, uuid);
+  // the tab's lists are out of date now
+  if (ok) for (const k of cache.keys()) if (k.startsWith(`${tabId}:`)) cache.delete(k);
+  if (ok) chrome.tabs.sendMessage(tabId, { type: 'reset' }).catch(() => {});
+  return ok;
 }
 
 // ---------------------------------------------------------------- passkeys
@@ -193,7 +235,7 @@ async function passkey(op: 'register' | 'get', publicKey: unknown, sender: Sende
   if (!url.startsWith('http')) return { fallback: true };
   if ((await link.state()) !== 'ready') return { fallback: true };
   // the origin comes from the browser, never from the page
-  const r = await link.passkey(op, publicKey, new URL(url).origin);
+  const r = await link.passkey(op, publicKey, originOf(url));
   return r.response && typeof r.response === 'object' ? { response: r.response } : { fallback: true };
 }
 
@@ -201,9 +243,14 @@ async function passkey(op: 'register' | 'get', publicKey: unknown, sender: Sende
 
 link.onNote = async action => {
   if (action === 'database-locked' || action === 'closed') cache.clear();
-  if (action !== 'database-locked' && action !== 'database-unlocked') return;
+  if (action === 'database-unlocked') for (const w of [...waiters]) w(true);
+  const popup = action === 'database-locked' ? 'locked' : action === 'database-unlocked' ? 'unlocked' : action === 'closed' ? 'closed' : null;
+  if (!popup) return;
+  chrome.runtime.sendMessage({ type: 'vault', action: popup } satisfies PopupNote).catch(() => {}); // the popup, if open
+  // content scripts drop their lists ("closed": the app quit, a pick would find nothing)
+  const type = popup === 'closed' ? 'reset' : popup;
   for (const tab of await chrome.tabs.query({})) {
-    if (tab.id) chrome.tabs.sendMessage(tab.id, { type: action === 'database-locked' ? 'locked' : 'unlocked' }).catch(() => {});
+    if (tab.id) chrome.tabs.sendMessage(tab.id, { type }).catch(() => {});
   }
 };
 chrome.tabs.onRemoved.addListener(id => {
@@ -212,11 +259,12 @@ chrome.tabs.onRemoved.addListener(id => {
   lastUser.delete(id);
 });
 
-// keyboard shortcut: fill the first login for the current page
+// keyboard shortcut: the list in the focused field (any frame), else the first login for the page
 chrome.commands.onCommand.addListener(async command => {
   if (command !== 'fill-login') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url?.startsWith('http')) return;
+  if ((await chrome.tabs.sendMessage(tab.id, { type: 'command' }).catch(() => false)) === true) return;
   if ((await link.state(true)) !== 'ready') { chrome.action.openPopup?.().catch(() => {}); return; }
   const logins = await link.logins(tab.url);
   if (logins?.[0]) await fill(tab.id, logins[0]);

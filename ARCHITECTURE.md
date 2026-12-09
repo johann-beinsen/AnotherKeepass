@@ -90,12 +90,22 @@ Manifest V3 for Chrome, Edge and Firefox, TypeScript, built with `npm run extens
 protocol (tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
 needs no registry entries, which is why it works the same in the Microsoft Store version.
 
-- `popup.ts`: state, logins of the page, fill (`scripting.executeScript`) and copy.
+- `popup.ts`: state, logins of the page, fill (`scripting.executeScript`), copy (through the
+  app with `akp-copy`, so the copy skips the clipboard history and passwords get cleared;
+  the browser's clipboard only as a fallback), two-factor code, lock.
 - `inline.ts`: content script on all http(s) pages. A key button in login fields and, on
-  focus, the list "Sign in as …" under the field. Closed shadow root, list in the top layer
-  (popover), only trusted clicks and keys pick. It gets logins without passwords; the
-  background hands out the password of the picked login only, and only to the frame that
-  fetched the list for the same URL.
+  focus, the list "Sign in as …" under the field (opened by focus alone only when it has
+  something to pick or the vault is locked; the button shows every state). Typing into the
+  user name field narrows the list. Closed shadow root, list in the top layer (popover), only
+  trusted clicks and keys pick. It gets logins without passwords; the background hands out
+  the password of the picked login only, and only to the frame that fetched the list for the
+  same origin. Clickjacking guards: clicks count 400 ms after the list appeared or moved; a
+  popover or dialog of the page opened over it puts ours back on top; `fields.ts exposed()`
+  lets values only into fields that are visible (`checkVisibility`, effective opacity of all
+  ancestors ≥ 0.5) and not covered (`elementsFromPoint`).
+- `background.ts`: requests that hand out secrets for any page (`logins`, `fill`, `copy`,
+  `totp`, `lock`) are answered only for the extension's own pages, never for content scripts.
+  Alt+Shift+L asks the frame with the focus first (its list, or the only login at once).
 - `fields.ts` decides per form what each field is (login, new password, one-time code,
   card, address) from `autocomplete`, names, placeholders and labels; `autofill.ts` fills a
   group. `background.ts` answers lists without secrets and hands out the picked item only.

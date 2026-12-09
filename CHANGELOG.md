@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+- **Extension: cards and addresses work over the real connection.** The key exchange dropped
+  the extension's origin, so the app refused cards and addresses and the connection dialog
+  did not show which extension asked. A test now goes through the real socket.
+- **Extension: protection against clickjacking.** A click in the list counts only after it
+  has stood still for a moment; if the page opens something of its own over the list, ours
+  goes back on top; logins, cards and addresses go only into fields that are clearly visible
+  (not see-through, not covered by something else). Otherwise the list says that nothing was
+  filled.
+- **Extension: copying goes through the app**, so copied passwords stay out of the Windows
+  clipboard history and are cleared after the app's clipboard time. The popup also copies
+  two-factor codes and has a button to lock the vault, and it updates by itself once the
+  vault is unlocked.
+- **Extension: quieter when the app is closed.** Focusing a field opens the list only when it
+  has something to offer or the vault is locked; the button in the field still explains any
+  other state. No "Save login?" bar while the app is not reachable or not connected.
+- **Extension: saving with the vault locked** brings up the app for unlocking and then saves.
+- **Extension: Alt+Shift+L** opens the list in the focused field (also inside frames) and
+  fills straight away when there is only one login.
+- **Extension: typing narrows the list** of logins in the user name field.
+- **Extension, field detection:** change-password forms with three fields keep the current
+  password apart (the generator fills only the new ones, saving takes the new one); a CVC field
+  of type password no longer shows logins; postal and voucher codes no longer count as
+  two-factor codes, which broke address forms; "Street and house number" and "MM/YY" fields
+  are recognised as one field.
+- **Extension, robustness:** passkey requests no longer hang in tabs that were open while the
+  extension was updated; a page's cancel (AbortSignal) ends a passkey request at once; a
+  program that answers on the extension's port no longer blocks the connection; single-page
+  apps that change their address keep working; after saving a login the lists are fetched
+  again; content scripts can no longer ask for the logins of other pages.
+- **Browser dialogs:** a request nobody answered within two minutes disappears from the app,
+  and two requests in a row no longer share the state of one dialog.
+- **Extension packages:** `npm run extension` also writes the zips for the Chrome Web Store
+  and addons.mozilla.org, with the version from `package.json`. Firefox declares that the
+  extension collects no data. `npm run check` checks the extension's translations.
+
 ## 0.6.0
 
 - **Extension: save and update logins.** After you sign in or sign up, a bar asks "Save

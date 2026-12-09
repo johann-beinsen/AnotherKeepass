@@ -118,5 +118,14 @@
   },
   "forget": {
     "message": "Retirer"
+  },
+  "copyCode": {
+    "message": "Copier le code à deux facteurs"
+  },
+  "lock": {
+    "message": "Verrouiller le coffre"
+  },
+  "hiddenField": {
+    "message": "Ce champ est masqué ou recouvert par autre chose : rien n’a été rempli."
   }
 }

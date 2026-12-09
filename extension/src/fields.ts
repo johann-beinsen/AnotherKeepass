@@ -23,6 +23,7 @@ const ID_AC: Record<string, string> = {
 // order matters: the first match wins
 const CARD_HINTS: [string, RegExp][] = [
   ['cvc', /cvc|cvv|csc|cvn|security.?code|pr(ü|ue)f(nummer|ziffer)|sicherheitscode|c(ó|o)digo.?de.?seguridad|cryptogramme/],
+  ['exp', /\bmm\s*\/\s*(yy|jj|aa)/], // one field "MM/YY", before the month rule below sees "mm"
   ['expMonth', /(exp|ablauf|valid|venc|g(ü|ue)ltig).{0,12}(month|monat|mes|mois|\bmm\b)|cc.?month|card.?month/],
   ['expYear', /(exp|ablauf|valid|venc|g(ü|ue)ltig).{0,12}(year|jahr|a(ñ|n)o|ann(é|e)e|\byy|\bjj)|cc.?year|card.?year/],
   ['exp', /expir|exp.?date|ablauf|g(ü|ue)ltig|valid.?(thru|until)|vencimiento|mm.?\/.?(yy|jj|aa)|cc.?exp/],
@@ -36,6 +37,8 @@ const ID_HINTS: [string, RegExp][] = [
   ['family', /last.?name|family.?name|surname|\blname|nachname|familienname|apellido|nom.?de.?famille/],
   ['name', /full.?name|your.?name|vollst(ä|ae)ndiger.?name|nom.?complet|nombre.?completo/],
   ['company', /company|firma|organi[sz]ation|unternehmen|empresa|entreprise|soci(é|e)t(é|e)/],
+  // "Straße und Hausnummer", "street and number": one field for both, not the house number alone
+  ['street', /(stra(ß|ss)e|street|rue|calle).{0,8}(und|and|&|\+|\/|et|y).{0,6}(haus|house|nr|no|num|n(ú|u)mero)/],
   ['houseNo', /house.?(no|num)|hausn|haus.?nr|\bhnr\b|street.?number|n(ú|u)mero.?de.?casa/],
   ['line2', /address.?(line)?.?2|addr.?2|adresszusatz|zusatz|apartment|suite|\bapt\b|c\/o/],
   ['postal', /\bzip|postal|post.?code|\bplz\b|postleitzahl|c(ó|o)digo.?postal|code.?postal/],
@@ -47,14 +50,48 @@ const ID_HINTS: [string, RegExp][] = [
 ];
 const USERNAME = /user|login|mail|account|ident|benutzer|anmeld|konto|utilisateur|usuario/;
 const OTP = /otp|totp|2fa|mfa|one.?time|verification|verif|auth.?code|einmal|best(ä|ae)tigung|\bcode\b|\btoken\b|c(ó|o)digo|tan\b/;
+// short "code" fields that are no one-time codes
+const NOT_OTP = /zip|postal|post.?code|\bplz\b|promo|coupon|voucher|gutschein|rabatt|discount|gift|geschenk|captcha|cvc|cvv|csc|security.?code|sicherheitscode|country|area.?code|vorwahl|\bblz\b|iban|\bbic\b|swift|sort.?code/;
+// the current password in a change-password form
+const CURRENT = /\b(current|old|alt|altes|bisherige[sn]?|aktuelle[sn]?|actuel|ancien|actual|anterior)\b/;
 
 export function visible(el: HTMLElement) {
   const r = el.getBoundingClientRect();
   if (r.width < 8 || r.height < 8) return false;
+  // also hidden by an ancestor: opacity 0, visibility hidden, content-visibility
+  if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })) return false;
   const s = getComputedStyle(el);
   return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0';
 }
 export const usable = (el: Control) => !el.disabled && !(el as HTMLInputElement).readOnly && visible(el);
+
+/** The opacity a person sees: the element's own times all of its ancestors' (across shadow roots). */
+export function opacity(el: Element): number {
+  let o = 1;
+  for (let e: Element | null = el; e && o > 0; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) {
+    o *= parseFloat(getComputedStyle(e).opacity) || 0;
+  }
+  return o;
+}
+
+/** Something else lies on top of the field where it is on screen (`own`: our own button layer). */
+export function covered(el: Element, own?: Element): boolean {
+  const r = el.getBoundingClientRect();
+  const y = r.top + r.height / 2;
+  const inset = Math.min(8, r.width / 4);
+  const xs = [r.left + r.width / 2, r.left + inset, r.right - inset].filter(x => x >= 0 && x < innerWidth && y >= 0 && y < innerHeight);
+  if (!xs.length) return false; // scrolled away: nothing to tell
+  const labels = Array.from((el as HTMLInputElement).labels ?? []);
+  return !xs.some(x => {
+    // the topmost element there, looking through our own layer (its button sits inside the field)
+    const h = document.elementsFromPoint(x, y).find(e => e !== own);
+    return !h || h === el || el.contains(h) || h.contains(el) || labels.some(l => l.contains(h));
+  });
+}
+
+/** May a secret go into this field? Usable, clearly visible and not hidden under something else.
+ *  Pages that hide a form and trick a click into the list (clickjacking) fail here. */
+export const exposed = (el: Control, own?: Element) => usable(el) && opacity(el) >= 0.5 && !covered(el, own);
 
 /** Everything a person would read as the field's name, lower case. */
 function hint(el: Control): string {
@@ -95,8 +132,9 @@ function classifyScope(list: Control[], out: Map<Control, Hit>) {
   // cards: autocomplete always; names only when the form also has a card number
   const card = new Map<Control, string>();
   for (const el of list) {
-    if (el instanceof HTMLInputElement && el.type === 'password' && !acFrom(el, CARD_AC)) continue;
     const role = acFrom(el, CARD_AC) ?? (isText(el) || el instanceof HTMLInputElement ? match(hints.get(el)!, CARD_HINTS) : undefined);
+    // a password-type field is a card field only as the CVC (often masked)
+    if (el instanceof HTMLInputElement && el.type === 'password' && role !== 'cvc') continue;
     if (role) card.set(el, role);
   }
   const hasNumber = [...card.values()].includes('number');
@@ -104,15 +142,21 @@ function classifyScope(list: Control[], out: Map<Control, Hit>) {
     if (hasNumber || acFrom(el, CARD_AC)) out.set(el, { group: 'card', role });
   }
 
-  // passwords: login or new (sign-up, change)
-  const passwords = inputs.filter(i => i.type === 'password' && !out.has(i));
-  const isNew = (i: HTMLInputElement) => acTokens(i).includes('new-password') || (passwords.length >= 2 && !acTokens(i).includes('current-password'));
+  // passwords: login (also the current one when changing it) or new (sign-up, change)
+  const passwords = inputs.filter(i => i.type === 'password' && !out.has(i) && card.get(i) !== 'cvc');
+  const groupOf = (i: HTMLInputElement, n: number): Group => {
+    const ac = acTokens(i);
+    if (ac.includes('new-password')) return 'new';
+    if (ac.includes('current-password') || passwords.length < 2 || CURRENT.test(hints.get(i)!)) return 'login';
+    return passwords.length === 3 && n === 0 ? 'login' : 'new'; // current, new, repeat
+  };
   if (passwords.length) {
-    for (const p of passwords) out.set(p, isNew(p) ? { group: 'new', role: 'password' } : { group: 'login', role: 'password' });
+    const groups = passwords.map(groupOf);
+    passwords.forEach((p, n) => out.set(p, { group: groups[n], role: 'password' }));
     const first = passwords[0];
     const user = list.slice(0, list.indexOf(first)).filter(el => el instanceof HTMLInputElement && ['text', 'email', 'tel', ''].includes(el.type) && !out.has(el)).pop();
     // sign-up forms: the user name is only read when saving, no list there
-    if (user) out.set(user, isNew(first) ? { group: 'new', role: 'username' } : { group: 'login', role: 'username' });
+    if (user) out.set(user, { group: groups[0], role: 'username' });
     return; // a login or sign-up form has no address fields worth filling
   }
 
@@ -126,7 +170,8 @@ function classifyScope(list: Control[], out: Map<Control, Hit>) {
     if (out.has(i) || !TEXT.includes(i.type)) continue;
     const ac = acTokens(i);
     const short = (i.maxLength >= 4 && i.maxLength <= 10) || /numeric|tel/.test(i.inputMode) || i.type === 'tel' || i.type === 'number';
-    if (ac.includes('one-time-code') || (OTP.test(hints.get(i)!) && short && !USERNAME.test(hints.get(i)!))) {
+    const h = hints.get(i)!;
+    if (ac.includes('one-time-code') || (OTP.test(h) && short && !USERNAME.test(h) && !NOT_OTP.test(h) && !/postal-code|cc-/.test(ac.join(' ')))) {
       out.set(i, { group: 'otp', role: 'code' });
       return;
     }

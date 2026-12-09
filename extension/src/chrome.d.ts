@@ -3,6 +3,7 @@
 declare namespace chrome {
   namespace runtime {
     function sendMessage(msg: unknown): Promise<unknown>;
+    function getURL(path: string): string;
     const onMessage: {
       addListener(cb: (msg: never, sender: never, reply: (r: unknown) => void) => boolean | void): void;
     };

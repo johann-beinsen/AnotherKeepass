@@ -7,11 +7,15 @@
     if (e.source !== window || e.origin !== location.origin) return;
     const d = e.data as { akp?: string; id?: string; op?: string; publicKey?: unknown } | null;
     if (d?.akp !== 'passkey-req' || typeof d.id !== 'string' || (d.op !== 'register' && d.op !== 'get')) return;
-    const on = (await chrome.storage.local.get('passkeys')).passkeys !== false;
+    // tells passkeys.ts that someone is listening (after an update of the extension the old
+    // content script of an open tab is cut off, and the page must not wait for it forever)
+    window.postMessage({ akp: 'passkey-ack', id: d.id }, location.origin);
     let r: object = { fallback: true };
-    if (on) {
-      try { r = (await chrome.runtime.sendMessage({ type: 'passkey', op: d.op, publicKey: d.publicKey })) as object ?? r; } catch { /* fall back */ }
-    }
+    try {
+      if ((await chrome.storage.local.get('passkeys')).passkeys !== false) {
+        r = (await chrome.runtime.sendMessage({ type: 'passkey', op: d.op, publicKey: d.publicKey })) as object ?? r;
+      }
+    } catch { /* extension reloaded or app gone: the browser's own dialog takes over */ }
     window.postMessage({ akp: 'passkey-res', id: d.id, ...r }, location.origin);
   });
 })();

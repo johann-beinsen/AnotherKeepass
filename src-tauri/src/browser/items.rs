@@ -93,7 +93,12 @@ pub(super) fn identity_parts(e: &Entry) -> Map<String, Value> {
         family = f.to_string();
     }
     let name = if full.is_empty() {
-        [given.as_str(), get(e, "Middle name").as_str(), family.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ")
+        [given.as_str(), get(e, "Middle name").as_str(), family.as_str()]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" ")
     } else {
         full
     };
@@ -176,6 +181,15 @@ pub(super) fn list_items(host: &dyn Host, s: &mut Session, p: &Value, kind: Kind
     }
     items.sort_by_key(|i| i["title"].as_str().unwrap_or_default().to_lowercase());
     Ok(params(&[("items", json!(items))]))
+}
+
+/// The popup's copy buttons: the extension already holds the value (a login it was given, a
+/// code), the app only puts it on the clipboard its own way. Nothing is read from the vault.
+pub(super) fn copy(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
+    own_extension(s)?;
+    let text = p["text"].as_str().filter(|t| !t.is_empty() && t.len() <= 64 * 1024).ok_or(E_INCORRECT_ACTION)?;
+    let secret = p["secret"].as_bool().unwrap_or(true);
+    if host.copy_to_clipboard(text.to_string(), secret) { Ok(Map::new()) } else { Err(E_CANCELLED_OR_DENIED) }
 }
 
 /// One full item; asks in the app unless the connection is trusted.
