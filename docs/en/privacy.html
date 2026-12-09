@@ -60,6 +60,7 @@
         <li><a href="#short">In short</a></li>
         <li><a href="#app">The app</a></li>
         <li><a href="#connections">Connections of the app</a></li>
+        <li><a href="#extension">Browser extension</a></li>
         <li><a href="#website">This website</a></li>
         <li><a href="#support">Support form</a></li>
         <li><a href="#store">Microsoft Store</a></li>
@@ -100,11 +101,23 @@
             <tr><td>Website icons, only on request</td><td>the website itself or, if chosen, DuckDuckGo (icons.duckduckgo.com)</td><td>The name of the website whose icon is loaded, and your IP address.</td></tr>
             <tr><td>Breach check, only on request</td><td>Have I Been Pwned (api.pwnedpasswords.com)</td><td>Only the first 5 characters of a password's SHA-1 hash (k-anonymity). The password itself never leaves your device.</td></tr>
             <tr><td>Vaultwarden account, only if you connect one</td><td>your own Vaultwarden server</td><td>What signing in and syncing needs, encrypted the way Bitwarden does.</td></tr>
-            <tr><td>Browser extension, if switched on</td><td>local on your device only</td><td>Logins go to the KeePassXC-Browser extension in your browser after you confirm.</td></tr>
+            <tr><td>Browser extension, if switched on</td><td>local on your device only</td><td>Logins go to the AnotherKeepass extension or KeePassXC-Browser in your browser after you confirm. See <a href="#extension">Browser extension</a>.</td></tr>
           </tbody>
         </table>
         </div>
         <p>On Windows the interface runs in Microsoft Edge WebView2. Whether WebView2 sends diagnostic data to Microsoft depends on your Windows diagnostic data settings, not on AnotherKeepass.</p>
+      </section>
+
+      <section id="extension">
+        <h2>Browser extension</h2>
+        <p>The AnotherKeepass extension for Chrome, Edge and Firefox fills logins, cards, addresses and codes from the app into web pages and offers to save new logins.</p>
+        <ul>
+          <li><strong>No data collection:</strong> the extension sends nothing to me or to anyone else. No analytics, no ads, no remote configuration.</li>
+          <li><strong>Only connection:</strong> to the AnotherKeepass app on your own device (127.0.0.1), end-to-end encrypted. Without the app running it does nothing.</li>
+          <li><strong>What it handles:</strong> the address of the open page, to find matching items; the items you choose to fill; the username and password you type on a page, but only if you choose "Save" and confirm it in the app. It does not read page content, it only recognises form fields.</li>
+          <li><strong>What it stores</strong> (only in your browser, on your device): the key of the connection to each vault, the sites you chose "Never save" for, and whether passkeys go to the app. It does not store passwords.</li>
+          <li><strong>Permissions:</strong> access to all websites, to recognise and fill sign-in fields on any page; "storage" for the settings above.</li>
+        </ul>
       </section>
 
       <section id="website">

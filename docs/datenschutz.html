@@ -56,6 +56,7 @@
         <li><a href="#kurz">Kurz gesagt</a></li>
         <li><a href="#app">Die App</a></li>
         <li><a href="#verbindungen">Verbindungen der App</a></li>
+        <li><a href="#erweiterung">Browser-Erweiterung</a></li>
         <li><a href="#website">Diese Website</a></li>
         <li><a href="#support">Support-Formular</a></li>
         <li><a href="#store">Microsoft Store</a></li>
@@ -96,11 +97,23 @@
             <tr><td>Website-Symbole, nur auf Knopfdruck</td><td>die jeweilige Website oder, wenn eingestellt, DuckDuckGo (icons.duckduckgo.com)</td><td>Der Name der Website, deren Symbol geladen wird, und deine IP-Adresse.</td></tr>
             <tr><td>Prüfung auf Datenlecks, nur auf Knopfdruck</td><td>Have I Been Pwned (api.pwnedpasswords.com)</td><td>Nur die ersten 5 Zeichen des SHA-1-Werts eines Passworts (k-Anonymität). Das Passwort selbst verlässt dein Gerät nicht.</td></tr>
             <tr><td>Vaultwarden-Konto, nur wenn du eines verbindest</td><td>dein eigener Vaultwarden-Server</td><td>Was zum Anmelden und Abgleichen nötig ist, verschlüsselt wie in Bitwarden üblich.</td></tr>
-            <tr><td>Browser-Erweiterung, wenn eingeschaltet</td><td>nur lokal auf deinem Gerät</td><td>Anmeldedaten gehen an die Erweiterung KeePassXC-Browser in deinem Browser, nach deiner Bestätigung.</td></tr>
+            <tr><td>Browser-Erweiterung, wenn eingeschaltet</td><td>nur lokal auf deinem Gerät</td><td>Anmeldedaten gehen an die AnotherKeepass-Erweiterung oder an KeePassXC-Browser in deinem Browser, nach deiner Bestätigung. Siehe <a href="#erweiterung">Browser-Erweiterung</a>.</td></tr>
           </tbody>
         </table>
         </div>
         <p>Die Oberfläche läuft unter Windows in Microsoft Edge WebView2. Ob WebView2 Diagnosedaten an Microsoft sendet, richtet sich nach deinen Windows-Einstellungen zu Diagnosedaten, nicht nach AnotherKeepass.</p>
+      </section>
+
+      <section id="erweiterung">
+        <h2>Browser-Erweiterung</h2>
+        <p>Die AnotherKeepass-Erweiterung für Chrome, Edge und Firefox füllt Logins, Karten, Adressen und Codes aus der App in Webseiten ein und bietet an, neue Logins zu speichern.</p>
+        <ul>
+          <li><strong>Keine Datensammlung:</strong> Die Erweiterung sendet nichts an mich oder an Dritte. Sie hat keine Analyse, keine Werbung und keine Fernkonfiguration.</li>
+          <li><strong>Einzige Verbindung:</strong> zur AnotherKeepass-App auf deinem eigenen Gerät (127.0.0.1), Ende-zu-Ende verschlüsselt. Ohne laufende App tut sie nichts.</li>
+          <li><strong>Was sie verarbeitet:</strong> die Adresse der offenen Seite, um passende Einträge zu finden; die Einträge, die du ausfüllen lässt; Benutzername und Passwort, die du auf einer Seite eingibst, aber nur wenn du „Speichern“ wählst und in der App bestätigst. Webseiten-Inhalte werden nicht gelesen, nur die Formularfelder erkannt.</li>
+          <li><strong>Was sie speichert</strong> (nur im Browser, auf deinem Gerät): den Schlüssel der Verbindung zu jedem Tresor, die Liste der Seiten, für die du „Nie speichern“ gewählt hast, und ob Passkeys an die App gehen. Passwörter speichert sie nicht.</li>
+          <li><strong>Berechtigungen:</strong> Zugriff auf alle Websites braucht sie, um Anmeldefelder auf jeder Seite zu erkennen und auszufüllen; „Speicher“ für die genannten Einstellungen.</li>
+        </ul>
       </section>
 
       <section id="website">

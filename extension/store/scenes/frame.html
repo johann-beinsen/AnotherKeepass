@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Store image layout: headline above a browser window that shows a captured page
+     (scripts/store-images.mjs fills it in). frame.html?scene=…&lang=en|de, or ?scene=tile -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Roboto Flex'; src: url(/docs/fonts/roboto-flex.woff2) format('woff2'); font-weight: 100 1000; font-stretch: 25% 151%; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body { background: #fbf1e9; color: #231a12; font-family: 'Roboto Flex', system-ui, sans-serif; position: relative; }
+  .head { position: absolute; left: 80px; right: 80px; top: 46px; display: flex; gap: 22px; align-items: center; }
+  .head img { width: 64px; height: 64px; }
+  h1 { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 760; font-stretch: 112%; letter-spacing: -.015em; }
+  .head p { margin: 8px 0 0; font-size: 20px; color: #5a4b3e; max-width: 1040px; }
+  .win { position: absolute; left: 80px; top: 196px; width: 1120px; height: 640px; border-radius: 14px 14px 0 0; overflow: hidden;
+    background: #fff; box-shadow: 0 2px 6px #0000001a, 0 24px 60px #5a2a0a2e; }
+  .bar { height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #ece6e0; }
+  .dots { display: flex; gap: 7px; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: #cfc5bb; }
+  .url { flex: 1; height: 30px; border-radius: 15px; background: #fff; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    font: 14px system-ui, "Segoe UI", sans-serif; color: #3c3530; }
+  .url svg { width: 14px; height: 14px; fill: #6a6058; }
+  .ext { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
+  .ext.on { background: #d9cfc5; }
+  .ext img { width: 20px; height: 20px; }
+  .page { display: block; width: 1120px; height: 594px; }
+  .popup { position: absolute; right: 92px; top: 236px; width: 320px; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 2px 6px #0002, 0 16px 40px #0003; }
+  .popup img { display: block; width: 320px; }
+  /* small promo tile */
+  body.tile { width: 440px; height: 280px; background: #8f4c21; color: #fff8f3; display: grid; align-content: center; justify-items: start; padding: 0 40px; }
+  .tile img { width: 72px; height: 72px; }
+  .tile b { display: block; margin-top: 18px; font-size: 34px; font-weight: 780; font-stretch: 112%; letter-spacing: -.015em; }
+  .tile span { display: block; margin-top: 6px; font-size: 17px; color: #ffdbc8; line-height: 1.3; }
+</style>
+</head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  const de = q.get('lang') === 'de';
+  const icon = '/src-tauri/icons/128x128@2x.png';
+  const TEXT = {
+    login: ['Sign in with one click', 'Your logins from AnotherKeepass appear right in the sign-in field.',
+      'Mit einem Klick anmelden', 'Deine Logins aus AnotherKeepass erscheinen direkt im Anmeldefeld.'],
+    signup: ['Strong passwords when you sign up', 'A new password from the generator, filled into both fields.',
+      'Starke Passwörter bei der Registrierung', 'Ein neues Passwort aus dem Generator, in beide Felder eingetragen.'],
+    save: ['Save new logins', 'After you sign in, one click puts the login into your vault.',
+      'Neue Logins speichern', 'Nach der Anmeldung landet der Login mit einem Klick in deinem Tresor.'],
+    card: ['Cards and addresses too', 'Payment and address forms fill in from the items in your vault.',
+      'Auch Karten und Adressen', 'Zahlungs- und Adressformulare füllst du aus den Einträgen deines Tresors.'],
+    popup: ['Stays on your computer', 'Talks only to the AnotherKeepass app on this device, end-to-end encrypted. No tracking.',
+      'Bleibt auf deinem Computer', 'Spricht nur mit der AnotherKeepass-App auf diesem Gerät, Ende-zu-Ende verschlüsselt. Kein Tracking.'],
+  };
+  const scene = q.get('scene');
+  if (scene === 'tile') {
+    document.body.className = 'tile';
+    document.body.innerHTML = `<img src="${icon}" alt=""><b>AnotherKeepass</b><span>${de ? 'Logins, Karten und Adressen<br>aus deinem eigenen Tresor' : 'Logins, cards and addresses<br>from your own vault'}</span>`;
+  } else {
+    const [h, p] = TEXT[scene].slice(de ? 2 : 0);
+    const lock = '<svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/></svg>';
+    const path = { login: 'login', signup: 'signup', save: 'home', card: 'billing', popup: 'login' }[scene];
+    document.body.innerHTML = `
+      <div class="head"><img src="${icon}" alt=""><div><h1>${h}</h1><p>${p}</p></div></div>
+      <div class="win">
+        <div class="bar"><div class="dots"><i></i><i></i><i></i></div>
+          <div class="url">${lock}fernwood.example/${path}</div>
+          <div class="ext${scene === 'popup' ? ' on' : ''}"><img src="/src-tauri/icons/64x64.png" alt=""></div></div>
+        <img class="page" id="page" alt="">
+      </div>
+      ${scene === 'popup' ? '<div class="popup"><img id="popup" alt=""></div>' : ''}`;
+  }
+  // called by scripts/store-images.mjs with the captured page (and popup)
+  window.setShots = shots => Promise.all(Object.entries(shots).map(([id, src]) => new Promise(r => {
+    const img = document.getElementById(id); img.onload = r; img.src = src;
+  })));
+</script>
+</body>
+</html>

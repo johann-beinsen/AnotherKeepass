@@ -60,8 +60,10 @@ cargo test --lib browser_pipe_e2e -- --ignored   # browser protocol over a real 
 ```
 
 Own browser extension: `npm run extension` builds `extension/dist/chrome` and
-`extension/dist/firefox` (load unpacked) plus one zip per browser for the stores, with the
-version from `package.json`.
+`extension/dist/firefox` (load unpacked) plus one zip per browser for the stores and the
+source package for addons.mozilla.org, with the version from `package.json`. Store texts and
+privacy answers are in `extension/store/LISTING.md`; `node scripts/store-images.mjs` makes the
+store images.
 
 Browser integration: AnotherKeepass serves the same local socket as KeePassXC, so the
 KeePassXC-Browser extension works through an installed `keepassxc-proxy`. KeePassXC itself

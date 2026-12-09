@@ -1,6 +1,8 @@
 // Builds the browser extension into extension/dist/chrome and extension/dist/firefox
 // (load unpacked: chrome://extensions or about:debugging), plus one zip per browser for the
-// stores (extension/dist/anotherkeepass-<browser>-<version>.zip). One bundle per script, as
+// stores (extension/dist/anotherkeepass-<browser>-<version>.zip) and the source package that
+// addons.mozilla.org asks for with bundled code (anotherkeepass-source-<version>.zip: everything
+// this build reads, with build steps in SOURCE.md). One bundle per script, as
 // classic scripts (IIFE): MV3 service workers and Firefox background scripts both accept that.
 // The version comes from package.json, so app and extension never drift apart.
 //   node scripts/build-extension.mjs
@@ -48,8 +50,36 @@ for (const browser of ['chrome', 'firefox']) {
   zips.push(zip);
 }
 rmSync(common, { recursive: true, force: true });
+
+// Source package for addons.mozilla.org: reviewers rebuild it and compare with the Firefox zip.
+const repo = fileURLToPath(new URL('..', import.meta.url));
+const src = join(out, 'source');
+for (const f of readdirSync(root).filter(f => f !== 'dist')) cpSync(join(root, f), join(src, 'extension', f), { recursive: true });
+for (const f of ['package.json', 'package-lock.json', 'scripts/build-extension.mjs']) cpSync(join(repo, f), join(src, f));
+for (const f of ['32x32.png', '64x64.png', '128x128.png']) cpSync(join(icons, f), join(src, 'src-tauri', 'icons', f));
+writeFileSync(join(src, 'SOURCE.md'), `# AnotherKeepass browser extension ${version}: source
+
+Build (Node.js 24 or newer, npm; Windows, macOS or Linux):
+
+    npm ci
+    node scripts/build-extension.mjs
+
+The Firefox package is then extension/dist/firefox (zipped as
+extension/dist/anotherkeepass-firefox-${version}.zip), the Chrome package extension/dist/chrome.
+
+- Vite bundles each script in extension/src into one classic script, not minified.
+- The only library in the bundles is tweetnacl (npm, unmodified), for the encryption
+  between the extension and the AnotherKeepass app on the same device.
+- package.json and package-lock.json are those of the whole project (also the desktop app);
+  the build only uses vite, typescript and tweetnacl from them.
+- Full project: https://github.com/johann-beinsen/AnotherKeepass
+`);
+const source = join(out, `anotherkeepass-source-${version}.zip`);
+writeFileSync(source, zipDir(src));
+rmSync(src, { recursive: true, force: true });
+zips.push(source);
 console.log(`extension ${version}:`, join(out, 'chrome'), join(out, 'firefox'));
-for (const z of zips) console.log('store package:', z);
+for (const z of zips) console.log('package:', z);
 
 /** All files below `dir`, paths with forward slashes, sorted (the same input gives the same zip). */
 function files(dir) {

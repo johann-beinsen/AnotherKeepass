@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - **Extension: cards and addresses work over the real connection.** The key exchange dropped
   the extension's origin, so the app refused cards and addresses and the connection dialog
@@ -36,6 +36,10 @@
 - **Extension packages:** `npm run extension` also writes the zips for the Chrome Web Store
   and addons.mozilla.org, with the version from `package.json`. Firefox declares that the
   extension collects no data. `npm run check` checks the extension's translations.
+- **Ready for the stores:** a source package for addons.mozilla.org that rebuilds the Firefox
+  zip byte for byte, store texts and privacy answers (`extension/store/LISTING.md`), store
+  images in English and German (`scripts/store-images.mjs`), and a section about the
+  extension on the privacy page.
 
 ## 0.6.0
 

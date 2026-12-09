@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- A made-up website ("Fernwood") with the real content script on it, for the store images.
+     page.html?scene=login|signup|save|card&lang=en|de -->
+<html>
+<head>
+<meta charset="utf-8">
+<script src="mock.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #f3f5f2; color: #1d2421; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  nav { display: flex; align-items: center; gap: 28px; padding: 16px 40px; background: #fff; border-bottom: 1px solid #e2e6e1; }
+  nav b { font-size: 19px; letter-spacing: -.01em; color: #2f5d50; display: flex; align-items: center; gap: 8px; }
+  nav b i { width: 22px; height: 22px; border-radius: 6px; background: #2f5d50; display: inline-block; }
+  nav span { color: #5b6661; font-size: 14px; }
+  nav .sp { flex: 1; }
+  main { display: grid; place-items: start center; padding: 44px 20px; }
+  .card { width: 400px; background: #fff; border-radius: 14px; padding: 30px 32px; box-shadow: 0 1px 2px #0001, 0 8px 24px #0000000d; }
+  .wide { width: 620px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  p { margin: 0 0 20px; color: #5b6661; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #c9d0cb; border-radius: 8px; font: inherit; background: #fff; }
+  input:focus { outline: 2px solid #2f5d50; outline-offset: -1px; border-color: transparent; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  button { margin-top: 22px; width: 100%; height: 44px; border: 0; border-radius: 8px; background: #2f5d50; color: #fff; font: 600 15px system-ui, sans-serif; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+  .tiles div { height: 120px; border-radius: 12px; background: #e3ebe6; }
+  [data-scene] { display: none; }
+</style>
+</head>
+<body>
+<nav><b><i></i>Fernwood</b><span data-t="Projects|Projekte"></span><span data-t="Team|Team"></span><span data-t="Billing|Abrechnung"></span><span class="sp"></span><span data-t="Help|Hilfe"></span></nav>
+
+<main data-scene="login">
+  <form class="card" onsubmit="event.preventDefault()">
+    <h1 data-t="Sign in to Fernwood|Bei Fernwood anmelden"></h1>
+    <p data-t="Welcome back.|Willkommen zurück."></p>
+    <label for="user" data-t="Email|E-Mail"></label>
+    <input id="user" name="email" type="email" autocomplete="username">
+    <label for="pass" data-t="Password|Passwort"></label>
+    <input id="pass" name="password" type="password" autocomplete="current-password">
+    <button data-t="Sign in|Anmelden"></button>
+  </form>
+</main>
+
+<main data-scene="signup">
+  <form class="card" onsubmit="event.preventDefault()">
+    <h1 data-t="Create your account|Konto erstellen"></h1>
+    <p data-t="It takes less than a minute.|Dauert keine Minute."></p>
+    <label for="email" data-t="Email|E-Mail"></label>
+    <input id="email" name="email" type="email" autocomplete="username" value="alex.morgan@example.org">
+    <label for="new" data-t="Password|Passwort"></label>
+    <input id="new" name="new-password" type="password" autocomplete="new-password">
+    <label for="rep" data-t="Repeat password|Passwort wiederholen"></label>
+    <input id="rep" name="confirm-password" type="password" autocomplete="new-password">
+    <button data-t="Create account|Konto erstellen"></button>
+  </form>
+</main>
+
+<main data-scene="save">
+  <div class="card wide">
+    <h1 data-t="Welcome back, Alex|Willkommen zurück, Alex"></h1>
+    <p data-t="Here is what happened in your projects.|Das ist in deinen Projekten passiert."></p>
+    <div class="tiles"><div></div><div></div><div></div></div>
+  </div>
+</main>
+
+<main data-scene="card">
+  <form class="card" onsubmit="event.preventDefault()">
+    <h1 data-t="Payment|Zahlung"></h1>
+    <p data-t="Fernwood Pro · 12 € per month|Fernwood Pro · 12 € im Monat"></p>
+    <label for="cc" data-t="Card number|Kartennummer"></label>
+    <input id="cc" name="cardnumber" autocomplete="cc-number" inputmode="numeric">
+    <div class="two">
+      <div><label for="exp" data-t="Expiry date|Ablaufdatum"></label><input id="exp" name="exp" autocomplete="cc-exp" placeholder="MM / YY"></div>
+      <div><label for="cvc">CVC</label><input id="cvc" name="cvc" autocomplete="cc-csc" inputmode="numeric"></div>
+    </div>
+    <label for="holder" data-t="Name on card|Name auf der Karte"></label>
+    <input id="holder" name="ccname" autocomplete="cc-name">
+    <button data-t="Pay 12 €|12 € bezahlen"></button>
+  </form>
+</main>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const de = q.get('lang') === 'de';
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = e.dataset.t.split('|')[de ? 1 : 0];
+  for (const e of document.querySelectorAll('[data-scene]')) if (e.dataset.scene !== q.get('scene')) e.remove();
+  document.querySelector('[data-scene]').removeAttribute('data-scene');
+</script>
+<script src="/extension/dist/chrome/inline.js"></script>
+</body>
+</html>
