@@ -13,59 +13,74 @@ Images: `node scripts/store-images.mjs` → `extension/store/images/{en,de}/`.
 - Images: screenshots 1280×800 (`1-login` … `5-popup`), small promo tile 440×280; icon
   128×128 comes from the package.
 
+Style: short, plain sentences, like the listing of the KeePassXC-Browser. The permissions block
+mirrors what the store shows on its own under "Permissions and data".
+
 ## English
 
 **Name:** AnotherKeepass
 
 **Summary** (Chrome ≤ 132 characters, Firefox ≤ 250):
-Fill logins, cards and addresses from your AnotherKeepass vaults. Talks only to the app on your computer.
+Fills logins, cards and addresses from your AnotherKeepass vault. Works only with the AnotherKeepass app on your computer.
 
 **Description:**
 
-AnotherKeepass fills in logins, passwords, two-factor codes, payment cards and addresses from your KeePass vaults (.kdbx), right in the fields of the website you are on.
+AnotherKeepass fills in logins, passwords, two-factor codes, payment cards and addresses from your KeePass database (.kdbx).
 
-Requires the free AnotherKeepass desktop app (Windows and Linux): https://johann-beinsen.github.io/AnotherKeepass/
+The extension needs the free AnotherKeepass desktop app for Windows and Linux. Without the app running, it does nothing: https://johann-beinsen.github.io/AnotherKeepass/
 
-- Sign in with one click: pick a login from the list under the sign-in field, or press Alt+Shift+L.
-- Save new logins: after you sign in or sign up, the extension offers to save the login, or to update a changed password.
-- Strong passwords: on sign-up and change-password forms, a new password from the app's generator goes into both fields.
-- Two-factor codes, payment cards and addresses fill in from the items in your vault.
-- Passkeys from your vault, with the browser's own dialog as a fallback.
-- Copy user names, passwords and codes from the toolbar; passwords copied through the app stay out of the Windows clipboard history and are cleared after a few seconds.
+The thing computers do best is storing information. You shouldn't have to remember and type your passwords.
 
-Private by design:
-- The extension talks only to the AnotherKeepass app on your own computer (127.0.0.1), end-to-end encrypted. It sends nothing to the developer or anyone else: no account, no analytics, no ads.
-- Every browser needs your approval in the app once before it gets anything, and the app asks before it hands out a login, unless you allowed that for good.
-- Only the login you pick reaches the website. Hidden or covered fields are not filled (protection against clickjacking).
+Features
+- Fill in a login from the list under the sign-in field, or press Alt+Shift+L.
+- Offer to save new logins and changed passwords after you sign in or sign up.
+- Generate a strong password on sign-up and password change forms.
+- Fill in two-factor codes, payment cards and addresses.
+- Use passkeys stored in your vault.
+- Copy user names, passwords and codes from the toolbar. Copied passwords stay out of the Windows clipboard history and are cleared after a few seconds.
 
-Open source (GPL-3.0): https://github.com/johann-beinsen/AnotherKeepass
+Permissions and data
+- Access your data for all websites: needed to recognise login, payment and address fields on any site and to offer your items there. Only the item you choose is put into the page.
+- Store data in your browser: the connection key for each vault, the sites where you chose "Never save", and the passkey setting. Passwords are not stored.
+- Exchange messages with the AnotherKeepass app on this computer only (127.0.0.1), end-to-end encrypted.
+- Nothing is sent to the developer or anyone else. No account, no analytics, no ads.
+
+Every browser needs your one-time approval in the app before it receives anything. The app asks before it hands out a login, unless you have allowed that for good.
+
+Open source under GPL-3.0: https://github.com/johann-beinsen/AnotherKeepass
 
 ## Deutsch
 
 **Name:** AnotherKeepass
 
 **Kurzbeschreibung:**
-Füllt Logins, Karten und Adressen aus deinen AnotherKeepass-Tresoren aus. Spricht nur mit der App auf deinem Computer.
+Füllt Logins, Karten und Adressen aus deinem AnotherKeepass-Tresor aus. Funktioniert nur mit der AnotherKeepass-App auf deinem Computer.
 
 **Beschreibung:**
 
-AnotherKeepass füllt Logins, Passwörter, Zwei-Faktor-Codes, Zahlungskarten und Adressen aus deinen KeePass-Tresoren (.kdbx) direkt in die Felder der Website ein, auf der du gerade bist.
+AnotherKeepass füllt Logins, Passwörter, Zwei-Faktor-Codes, Zahlungskarten und Adressen aus deiner KeePass-Datenbank (.kdbx) aus.
 
-Braucht die kostenlose Desktop-App AnotherKeepass (Windows und Linux): https://johann-beinsen.github.io/AnotherKeepass/
+Die Erweiterung braucht die kostenlose Desktop-App AnotherKeepass für Windows und Linux. Ohne laufende App tut sie nichts: https://johann-beinsen.github.io/AnotherKeepass/
 
-- Mit einem Klick anmelden: Login aus der Liste unter dem Anmeldefeld wählen oder Alt+Shift+L drücken.
-- Neue Logins speichern: Nach der Anmeldung oder Registrierung bietet die Erweiterung an, den Login zu speichern oder ein geändertes Passwort zu aktualisieren.
-- Starke Passwörter: Bei Registrierung und Passwortänderung kommt ein neues Passwort aus dem Generator der App in beide Felder.
-- Zwei-Faktor-Codes, Zahlungskarten und Adressen aus den Einträgen deines Tresors.
-- Passkeys aus deinem Tresor, mit dem Dialog des Browsers als Rückfall.
-- Benutzernamen, Passwörter und Codes aus der Symbolleiste kopieren; über die App kopierte Passwörter landen nicht im Windows-Zwischenablageverlauf und werden nach wenigen Sekunden gelöscht.
+Computer können Informationen am besten speichern. Du musst dir deine Passwörter nicht merken und abtippen.
 
-Privat von Grund auf:
-- Die Erweiterung spricht nur mit der AnotherKeepass-App auf deinem eigenen Computer (127.0.0.1), Ende-zu-Ende verschlüsselt. Sie sendet nichts an den Entwickler oder an Dritte: kein Konto, keine Analyse, keine Werbung.
-- Jeder Browser braucht einmal deine Zustimmung in der App, bevor er etwas bekommt, und die App fragt, bevor sie einen Login herausgibt, wenn du das nicht dauerhaft erlaubt hast.
-- Nur der gewählte Login erreicht die Website. Versteckte oder verdeckte Felder werden nicht ausgefüllt (Schutz gegen Clickjacking).
+Funktionen
+- Login aus der Liste unter dem Anmeldefeld wählen oder Alt+Shift+L drücken.
+- Nach Anmeldung oder Registrierung anbieten, neue Logins und geänderte Passwörter zu speichern.
+- Bei Registrierung und Passwortänderung ein starkes Passwort aus dem Generator einsetzen.
+- Zwei-Faktor-Codes, Zahlungskarten und Adressen ausfüllen.
+- Passkeys aus deinem Tresor verwenden.
+- Benutzernamen, Passwörter und Codes aus der Symbolleiste kopieren. Kopierte Passwörter landen nicht im Windows-Zwischenablageverlauf und werden nach wenigen Sekunden gelöscht.
 
-Open Source (GPL-3.0): https://github.com/johann-beinsen/AnotherKeepass
+Berechtigungen und Daten
+- Auf Daten aller Websites zugreifen: nötig, um Anmelde-, Zahlungs- und Adressfelder auf jeder Seite zu erkennen und dort deine Einträge anzubieten. Ausgefüllt wird nur, was du auswählst.
+- Daten im Browser speichern: den Verbindungsschlüssel zu jedem Tresor, die Seiten, für die du „Nie speichern“ gewählt hast, und die Passkey-Einstellung. Passwörter werden nicht gespeichert.
+- Nachrichten nur mit der AnotherKeepass-App auf diesem Computer austauschen (127.0.0.1), Ende-zu-Ende verschlüsselt.
+- Nichts geht an den Entwickler oder an Dritte. Kein Konto, keine Analyse, keine Werbung.
+
+Jeder Browser braucht einmal deine Zustimmung in der App, bevor er etwas bekommt. Die App fragt vor jedem Login, außer du hast das dauerhaft erlaubt.
+
+Open Source unter GPL-3.0: https://github.com/johann-beinsen/AnotherKeepass
 
 ## Chrome Web Store: privacy tab
 
