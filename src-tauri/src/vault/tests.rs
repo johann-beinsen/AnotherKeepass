@@ -394,6 +394,13 @@ fn challenge_response_key_roundtrip() {
         "password alone is not enough"
     );
     assert_eq!(make_key(Some("pw"), None, Some("3")).err().as_deref(), Some("yubikey:slot"));
+    // the key does not answer: say so instead of "wrong password" (a bad secret stands in for a missing touch)
+    let broken = make_key(Some("pw"), None, None).unwrap().with_challenge_response_key(ChallengeResponseKey::LocalChallenge("zz".into()));
+    let err = Database::open(&mut fs::File::open(&path).unwrap(), broken).map_err(open_err).err().unwrap();
+    assert!(err.starts_with("yubikey:"), "{err}");
+    let err =
+        Database::open(&mut fs::File::open(&path).unwrap(), make_key(Some("typo"), None, None).unwrap()).map_err(open_err).err().unwrap();
+    assert_eq!(err, "wrong_key");
     let _ = fs::remove_dir_all(dir);
 }
 

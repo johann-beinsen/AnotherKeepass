@@ -195,6 +195,13 @@ pub struct YubikeyInfo {
     name: Option<String>,
 }
 
+/// A YubiKey problem for the UI ("yubikey:..."), and in the log: without it a key that
+/// does not answer leaves no trace to find the cause by.
+pub(crate) fn yubikey_err(e: impl std::fmt::Display) -> String {
+    log::warn!("yubikey: {e}");
+    format!("yubikey:{e}")
+}
+
 /// Try the key and slot the way a save uses them: the crate answers the challenge of a database
 /// being written, so a throw-away database saved with this key proves that the slot is set up
 /// for HMAC-SHA1 challenge-response (and, if configured, that the touch happened). Nothing is
@@ -203,12 +210,12 @@ fn check_yubikey(slot: &str) -> R<YubikeyInfo> {
     if slot != "1" && slot != "2" {
         return Err("yubikey:slot".into());
     }
-    let yk = keepass::ChallengeResponseKey::get_yubikey(None).map_err(|e| format!("yubikey:{e}"))?;
+    let yk = keepass::ChallengeResponseKey::get_yubikey(None).map_err(yubikey_err)?;
     let info = YubikeyInfo { serial: yk.serial_number, name: yk.name.clone() };
     let key = DatabaseKey::new().with_challenge_response_key(keepass::ChallengeResponseKey::YubikeyChallenge(yk, slot.to_string()));
     let mut config = DatabaseConfig::default();
     config.kdf_config = KdfConfig::Argon2id { iterations: 1, memory: 8 * 1024 * 1024, parallelism: 1, version: argon2::Version::Version13 };
-    Database::with_config(config).save(&mut Vec::new(), key).map_err(|e| format!("yubikey:{e}"))?;
+    Database::with_config(config).save(&mut Vec::new(), key).map_err(yubikey_err)?;
     Ok(info)
 }
 
@@ -235,7 +242,7 @@ fn make_key(password: Option<&str>, keyfile: Option<&str>, yubikey: Option<&str>
         if slot != "1" && slot != "2" {
             return Err("yubikey:slot".into());
         }
-        let yk = keepass::ChallengeResponseKey::get_yubikey(None).map_err(|e| format!("yubikey:{e}"))?;
+        let yk = keepass::ChallengeResponseKey::get_yubikey(None).map_err(yubikey_err)?;
         key = key.with_challenge_response_key(keepass::ChallengeResponseKey::YubikeyChallenge(yk, slot.to_string()));
     }
     if key.is_empty() {

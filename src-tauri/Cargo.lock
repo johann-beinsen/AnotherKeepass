@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "anotherkeepass"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "aes 0.8.4",
  "arboard",
@@ -753,8 +753,6 @@ dependencies = [
 [[package]]
 name = "challenge_response"
 version = "0.5.46"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "951c671a3cd201dd2ce911801b82631a9524fd6485ba5c10b08279e72c23a741"
 dependencies = [
  "aes 0.9.3",
  "bitflags 2.13.2",

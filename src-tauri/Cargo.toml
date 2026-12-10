@@ -1,6 +1,6 @@
 [package]
 name = "anotherkeepass"
-version = "0.6.1"
+version = "0.6.2"
 description = "KeePass-compatible password manager"
 authors = ["AnotherKeepass"]
 license = "GPL-3.0-or-later"
@@ -66,3 +66,8 @@ windows-future = "0.2"
 webview2-com = "0.39"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_RemoteDesktop", "Win32_System_LibraryLoader", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_ErrorReporting", "Win32_System_Diagnostics_Debug", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_Pipes", "Win32_Storage_Packaging_Appx"] }
 winreg = "0.55"
+
+# YubiKey challenge-response with time limits: the published crate waits for the key without end,
+# which hung the unlock screen (see vendor/challenge_response/PATCHED.md)
+[patch.crates-io]
+challenge_response = { path = "vendor/challenge_response" }

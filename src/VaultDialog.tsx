@@ -293,6 +293,9 @@ export default function VaultDialog({ t, known, missing = [], onMissing, initial
           <button type="button" className="btn text" onClick={() => backend.bwSsoCancel()}>{t.cancel}</button>
         </div>
       )}
+      {busy && yubikey && mode !== 'server' && !isRemote(path) && (
+        <p className="form-note" role="status"><Icon n="usb" />{t.ykTouch}</p>
+      )}
       {error && <p className="form-error" role="alert"><Icon n="error" />{error}</p>}
       {!backend.desktop && <span className="label">{t.demoMode} · {t.masterHint}</span>}
 

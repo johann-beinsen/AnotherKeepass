@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.2
+
+- **YubiKey: the unlock screen no longer loads forever.** The USB library waited for the key
+  without end, so a slot without challenge-response, a touch that never came or a key pulled
+  out hung the unlock, and the next attempt fought the stuck one over the key. It now gives up
+  after 3 s (20 s while the key blinks for a touch), and the keys are asked one at a time.
+- **YubiKey: a key that does not answer is no longer reported as a wrong password**, and the
+  reason is written to the log. While unlocking with a YubiKey the screen asks to touch it.
+- **"New entry" menu: more compact**, with plain icons, so it fits in the default window; in
+  a smaller window it scrolls instead of being cut off.
+
 ## 0.6.1
 
 - **Extension: cards and addresses work over the real connection.** The key exchange dropped

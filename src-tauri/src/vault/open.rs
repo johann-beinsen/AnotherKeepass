@@ -152,6 +152,17 @@ pub fn bw_sign_out(state: tauri::State<'_, Vaults>, path: String) -> R<()> {
     Ok(())
 }
 
+/// Why a file did not open, for the UI.
+pub(super) fn open_err(e: keepass::db::DatabaseOpenError) -> String {
+    use keepass::{db::DatabaseOpenError::Key, error::DatabaseKeyError::ChallengeResponse};
+    match e {
+        // the YubiKey did not answer (no touch, slot not set up, pulled out): not a wrong password
+        Key(ChallengeResponse(e)) => yubikey_err(e),
+        Key(_) => "wrong_key".to_string(),
+        other => format!("open:{other}"),
+    }
+}
+
 /// `second_factor`: in "password and Windows Hello" mode ask Hello once the key is known to be right.
 pub(super) async fn open_with(
     app: tauri::AppHandle,
@@ -166,10 +177,7 @@ pub(super) async fn open_with(
     let started = std::time::Instant::now();
     let (db, shared) = tauri::async_runtime::spawn_blocking(move || -> R<(Database, bool)> {
         let mut f = fs::File::open(&p).map_err(|e| format!("io:{e}"))?;
-        let mut db = Database::open(&mut f, k).map_err(|e| match e {
-            keepass::db::DatabaseOpenError::Key(_) => "wrong_key".to_string(),
-            other => format!("open:{other}"),
-        })?;
+        let mut db = Database::open(&mut f, k).map_err(open_err)?;
         let shared = crate::keeshare::import_all(&mut db, Path::new(&p));
         for c in crate::keeshare::watched(&db, Path::new(&p)) {
             stamp(&c);

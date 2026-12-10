@@ -536,13 +536,21 @@ textarea.val.edit { resize: vertical; display: block; }
 .new-wrap { position: relative; margin: 0 0 20px 4px; align-self: flex-start; }
 .drawer .new-wrap .fab { margin: 0; }
 .menu-scrim { position: fixed; inset: 0; z-index: 4; }
-.new-menu { top: 64px; min-width: 240px; }
+/* compact, plain icons: thirteen rows must fit below the button in the default window,
+   and when they still don't (small window, large font) the menu scrolls instead of being cut off */
+.new-menu {
+  top: 64px; min-width: 220px; padding: 6px 0;
+  max-height: calc(100vh / var(--zoom, 1) - 200px); overflow-y: auto; overscroll-behavior: contain;
+}
+.new-menu button { gap: 12px; padding: 8px 16px; font-size: 14px; }
+.new-menu .avatar.sm, .new-menu .avatar.sm.login { width: 24px; height: 24px; background: none; border-radius: 0; color: var(--on-surface-var); }
+.new-menu .avatar.sm .ms { font-size: 20px; }
+.new-menu .menu-label { padding: 10px 16px 4px; }
 .menu hr { border: 0; border-top: 1px solid var(--outline-var); margin: 6px 0; }
 .avatar.sm { width: 34px; height: 34px; border-radius: var(--r-s); flex-shrink: 0; }
 .avatar.sm .ms { font-size: 19px; color: inherit; }
 .avatar.identity { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: var(--r-s); }
 .avatar.other { background: var(--surface-highest); color: var(--on-surface-var); }
-.new-menu .avatar.login { border-radius: var(--r-full); }
 
 .nav-item.folder {
   grid-template-columns: 24px 1fr auto;
@@ -565,7 +573,6 @@ textarea.val.edit { resize: vertical; display: block; }
 .hero > div { min-width: 0; flex: 1; }
 .badge.select { padding-right: 4px; cursor: pointer; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.new-menu .avatar.note, .new-menu .avatar.other { background: var(--surface-c); }
 .menu hr { height: 0; margin: 6px 16px; }
 
 /* ---------- font size setting: zoom whole shell, keep it viewport-tall ---------- */
