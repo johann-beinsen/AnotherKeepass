@@ -404,6 +404,39 @@ fn challenge_response_key_roundtrip() {
     let _ = fs::remove_dir_all(dir);
 }
 
+/// Adding a YubiKey from the settings: a mistyped password changes nothing, the right one puts the
+/// key into the file, and taking it away again works the same way. A software secret stands in.
+#[test]
+fn set_yubikey_checks_password_first() {
+    use keepass::ChallengeResponseKey;
+    let state = Vaults::default();
+    let (p, _) = open_temp(&state, "setyk");
+    let path = PathBuf::from(&p);
+    let cr = || ChallengeResponseKey::LocalChallenge("0102030405060708090a0b0c0d0e0f1011121314".into());
+    let pw = |s: &str| make_key(Some(s), None, None).unwrap();
+    let opens = |k: DatabaseKey| Database::open(&mut fs::File::open(&path).unwrap(), k).is_ok();
+
+    assert_eq!(set_yubikey(&state, &p, pw("typo"), pw("typo").with_challenge_response_key(cr())).err().as_deref(), Some("wrong_key"));
+    assert!(opens(pw("pw")), "a typo leaves the file as it was");
+
+    set_yubikey(&state, &p, pw("pw"), pw("pw").with_challenge_response_key(cr())).unwrap();
+    assert!(opens(pw("pw").with_challenge_response_key(cr())));
+    assert!(!opens(pw("pw")), "the password alone no longer opens it");
+
+    set_yubikey(&state, &p, pw("pw").with_challenge_response_key(cr()), pw("pw")).unwrap();
+    assert!(opens(pw("pw")), "removed again");
+    let _ = fs::remove_file(path);
+}
+
+#[test]
+fn hex_roundtrip() {
+    let b = [0u8, 1, 0xab, 0xff];
+    assert_eq!(to_hex(&b), "0001abff");
+    assert_eq!(from_hex("0001 ABff").as_deref(), Some(&b[..]));
+    assert_eq!(from_hex("0001-abff").as_deref(), Some(&b[..]));
+    assert!(from_hex("abc").is_none() && from_hex("zz").is_none());
+}
+
 /// Changes save in the background; several quick ones end in one file with the newest state,
 /// and `flush` waits for it.
 #[test]

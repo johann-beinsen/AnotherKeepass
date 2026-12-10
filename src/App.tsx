@@ -558,7 +558,18 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
       <>
         <Suspense fallback={null}>
           <SettingsPage t={t} prefs={settings} onChange={onSettings} onBack={() => setPage('vault')} onSnack={notify}
-            update={update} onCheckUpdate={checkUpdate} onInstallUpdate={installUpdate} initialSection={settingsSection} />
+            update={update} onCheckUpdate={checkUpdate} onInstallUpdate={installUpdate} initialSection={settingsSection}
+            yubikey={{
+              vaults: vaultList.filter(v => !v.locked && !isRemote(v.id)).map(v => {
+                const k = known.find(x => x.path === v.id);
+                return { id: v.id, name: v.name, color: v.color, icon: v.icon, slot: k?.yubikey, keyfile: k?.keyfile };
+              }),
+              // the slot is no secret and always remembered, so the lock screen asks for the key
+              onChanged: (v, slot, keyfile) => {
+                onKnown(v.id, { yubikey: slot, ...(settings.rememberKeyfiles && keyfile ? { keyfile } : {}) });
+                notify((slot ? t.ykAdded : t.ykRemoved).replace('{v}', v.name));
+              },
+            }} />
         </Suspense>
         {snackbar}
       </>

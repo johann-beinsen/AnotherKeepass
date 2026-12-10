@@ -1,7 +1,6 @@
 // Open / create / unlock a vault. Used as the lock screen and as the "add vault" dialog.
 // Vaultwarden accounts ("bw:<server>#<email>") log in here too, including the second factor.
 import { Select } from './Select';
-import { YubiKeyField } from './YubiKeyField';
 import { yubikeyError } from './yubikeyError';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,7 +36,10 @@ export default function VaultDialog({ t, known, missing = [], onMissing, initial
   const setKeyfile = (file: string) => setPicked({ path, file });
   // YubiKey challenge-response slot: remembered per vault like the key file
   const [ykPicked, setYkPicked] = useState<{ path: string; slot: string } | null>(null);
-  const yubikey = ykPicked?.path === path ? ykPicked.slot : known.find(k => k.path === path)?.yubikey ?? '';
+  const remembered = known.find(k => k.path === path)?.yubikey ?? '';
+  const yubikey = mode === 'create' ? '' : ykPicked?.path === path ? ykPicked.slot : remembered;
+  // a vault from KeePassXC with a YubiKey: offered only after "wrong key", the setup lives in the settings
+  const [ykAsk, setYkAsk] = useState(false);
   // quick unlock offered when this vault was locked (not closed) with the option on
   const [quickFor, setQuickFor] = useState<string | null>(null); // path that offers quick unlock
   const quick = mode === 'open' && !!path && quickFor === path;
@@ -283,8 +285,22 @@ export default function VaultDialog({ t, known, missing = [], onMissing, initial
           {keyfile && <button type="button" className="icon-btn" onClick={() => setKeyfile('')} aria-label={t.remove}><Icon n="close" /></button>}
         </div>
       )}
-      {backend.desktop && mode !== 'server' && (mode === 'create' || (path && !isRemote(path))) && (
-        <YubiKeyField t={t} value={yubikey} onChange={slot => setYkPicked({ path, slot })} />
+      {backend.desktop && mode === 'open' && path && !isRemote(path) && remembered && (
+        <p className="yk-in-use"><Icon n="usb" />{t.ykInUse}</p>
+      )}
+      {backend.desktop && mode === 'open' && path && !isRemote(path) && !remembered && (wrongKey || ykPicked?.path === path) && (
+        ykAsk || ykPicked?.path === path ? (
+          <div className="seg yk-pick" role="group" aria-label={t.yubikey}>
+            {['', '1', '2'].map(s => (
+              <button type="button" key={s} className={'chip' + (yubikey === s ? ' on' : '')} aria-pressed={yubikey === s}
+                onClick={() => { setYkPicked({ path, slot: s }); setError(''); }}>
+                {s ? <><Icon n="usb" />{t.yubikeySlot} {s}</> : t.yubikeyOff}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button type="button" className="btn text yk-ask" onClick={() => setYkAsk(true)}><Icon n="usb" />{t.ykAsk}</button>
+        )
       )}
 
       {busy && slow && (mode === 'server' || isRemote(path)) && (

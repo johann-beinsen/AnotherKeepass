@@ -78,6 +78,12 @@ export type BrowserAsk =
   | { id: number; kind: 'passkeyRegister'; rpId: string; username: string; existing: PasskeyEntry[] }
   | { id: number; kind: 'passkeyGet'; rpId: string; entries: PasskeyEntry[] }
   | { id: number; kind: 'fill'; what: 'card' | 'identity'; title: string; site: string };
+export interface YubikeyDetected {
+  serial: number; name?: string; firmware: string;
+  slots: { slot: number; configured: boolean; hmac: boolean }[];
+  /** slot 2 is free: the app may set it up */
+  canProgram: boolean;
+}
 export interface PasskeyEntry { vault: string; uuid: string; title: string; username: string }
 
 export interface Backend {
@@ -102,8 +108,12 @@ export interface Backend {
   pathsExist(paths: string[]): Promise<boolean[]>;
   lockAll(): Promise<void>;
   changeKey(id: string, password: string, keyfile?: string, yubikey?: string): Promise<void>;
-  /** is a YubiKey plugged in, and does this slot ("1"/"2") answer? Throws "yubikey:…" */
-  yubikeyCheck(slot: string): Promise<{ serial: number; name?: string }>;
+  /** the one YubiKey plugged in: which slots are in use and which answer challenge-response. Throws "yubikey:…" */
+  yubikeyDetect(): Promise<YubikeyDetected>;
+  /** write an HMAC-SHA1 secret to the empty slot 2 (secret: hex, for a second key); returns the secret */
+  yubikeyProgram(secret?: string): Promise<string>;
+  /** add (newSlot), change or drop (no newSlot) the YubiKey of an open vault; the password must open it as it is */
+  vaultSetYubikey(id: string, password: string, keyfile?: string, oldSlot?: string, newSlot?: string): Promise<void>;
   rename(id: string, name: string): Promise<VaultData>;
   vaultSettings(id: string): Promise<VaultSettings>;
   vaultSettingsSet(id: string, settings: VaultSettings): Promise<VaultData>;
@@ -205,7 +215,9 @@ const desktop: Backend = {
   pathsExist: paths => invoke('paths_exist', { paths }),
   lockAll: () => invoke('vault_lock_all'),
   changeKey: (id, password, keyfile, yubikey) => invoke('vault_change_key', { id, password, keyfile, yubikey }),
-  yubikeyCheck: slot => invoke('yubikey_check', { slot }),
+  yubikeyDetect: () => invoke('yubikey_detect'),
+  yubikeyProgram: secret => invoke('yubikey_program', { secret }),
+  vaultSetYubikey: (id, password, keyfile, oldSlot, newSlot) => invoke('vault_set_yubikey', { id, password, keyfile, oldSlot, newSlot }),
   rename: (id, name) => invoke('vault_rename', { id, name }),
   vaultSettings: vault => invoke('vault_settings_get', { vault }),
   vaultSettingsSet: (vault, settings) => invoke('vault_settings_set', { vault, settings }),
@@ -326,7 +338,9 @@ const demo: Backend = {
   async pathsExist(paths) { return paths.map(() => true); },
   async lockAll() { demoVaults.clear(); },
   async changeKey() {},
-  async yubikeyCheck() { throw new Error('yubikey:No challenge-response keys (browser demo)'); },
+  async yubikeyDetect() { throw new Error('yubikey:No challenge-response keys (browser demo)'); },
+  async yubikeyProgram() { throw new Error('yubikey:No challenge-response keys (browser demo)'); },
+  async vaultSetYubikey() {},
   async rename(id, name) { const v = get(id); v.data.name = name; return out(v); },
   async vaultSettings(id) {
     const v = get(id);

@@ -1310,29 +1310,26 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 
 /* YubiKey: slot, check button, explanation (src/YubiKeyField.tsx) */
 .keyfile-row { flex-wrap: wrap; }
-.yk-field { display: grid; gap: 8px; }
-.yk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.yk-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
-.vault-dialog .yk-label .ms { width: var(--slot); text-align: center; flex-shrink: 0; color: var(--on-surface-var); }
-.vault-dialog .yk-row { padding: 0 8px 0 calc(var(--inset) - 1px); }
-.vault-dialog .yk-label { gap: 12px; }
-.vault-dialog .yk-hint, .vault-dialog .yk-test { padding-left: calc(var(--inset) - 1px + var(--slot) + 12px); }
-.vault-dialog .yk-help-toggle { margin-left: calc(var(--inset) - 1px + var(--slot) + 12px - 24px); }
-.yk-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--on-surface-var); }
-.yk-test { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.yk-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--on-surface-var); }
-.yk-status.ok { color: var(--primary); }
-.yk-status.error { color: var(--error); }
-.yk-status .ms { font-size: 20px; }
+/* YubiKey: one quiet line on the lock screen once set up, the setup itself in Settings → Security */
+.yk-in-use { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 calc(var(--inset, 16px) - 1px); font-size: 14px; color: var(--on-surface-var); }
+.yk-in-use .ms { width: var(--slot, 24px); text-align: center; flex-shrink: 0; }
+.yk-ask { justify-self: start; }
+.yk-pick { margin: 0; }
+.yk-card .set-row .vi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.yk-card .set-row .vi .ms { font-size: 20px; }
+.yk-card .set-text { flex: 1; min-width: 0; }
+.yk-intro { margin: 0; padding: 14px 18px 4px; }
+.yk-setup { gap: 14px; }
+.yk-vault { margin: -8px 0 0; color: var(--on-surface-var); font-size: 14px; }
+.yk-code { display: block; padding: 14px 16px; border-radius: var(--r-m); background: var(--surface-highest); font-size: 17px; letter-spacing: .04em; word-spacing: .3em; line-height: 1.6; user-select: all; overflow-wrap: anywhere; }
+.yk-second { display: grid; gap: 2px; justify-items: start; }
+.yk-second .set-hint { padding-left: 12px; }
+.form-note.ok { color: var(--primary); }
 .yk-help-toggle { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 4px 8px 4px 2px; border-radius: var(--r-s); font-size: 14px; font-weight: 600; color: var(--primary); }
 .yk-help-toggle .ms { transition: transform .35s var(--spring); }
 .yk-help-toggle[aria-expanded='true'] .ms { transform: rotate(90deg); }
-.yk-help { display: grid; gap: 12px; padding: 14px 16px; border-radius: var(--r-m); background: var(--surface-c); font-size: 13.5px; line-height: 1.5; animation: sub-open .35s var(--spring); transform-origin: top; }
-.yk-help ol, .yk-help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.yk-help { display: grid; gap: 6px; margin: 0; padding: 14px 16px 14px 34px; border-radius: var(--r-m); background: var(--surface-c); font-size: 13.5px; line-height: 1.5; animation: sub-open .35s var(--spring); transform-origin: top; }
 .yk-help a { color: var(--primary); }
-.yk-safe { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r-m); background: var(--surface-highest); }
-.yk-safe b { display: inline-flex; align-items: center; gap: 6px; }
-.yk-safe .ms { font-size: 20px; color: var(--primary); }
 .yk-ack { align-items: flex-start; gap: 16px; }
 .yk-ack span { flex: 1; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .yk-help { animation: none; } }

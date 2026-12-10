@@ -2,8 +2,12 @@
 
 Copy of the crates.io release (MIT, see LICENSE), used through `[patch.crates-io]` in `src-tauri/Cargo.toml`.
 
-The only change is in `src/usb.rs` (`Backend::wait`) and `src/error.rs` (`Timeout`):
-the published version polls the key in a loop with no end. When the slot is not set up for
+Changes:
+
+- `src/lib.rs`: one conversation with the keys at a time (a mutex), and `slot_status()`, which reads
+  the key's status report (firmware, which slots hold a configuration) so the app's setup never
+  overwrites a slot that is in use.
+- `src/usb.rs` (`Backend::wait`) and `src/error.rs` (`Timeout`): the published version polls the key in a loop with no end. When the slot is not set up for
 challenge-response, the touch never comes or the key is pulled out, the call never returns,
 so the unlock screen loaded forever and the next attempt fought the stuck one over the device.
 

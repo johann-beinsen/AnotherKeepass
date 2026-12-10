@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **YubiKey: set up in Settings → Security, in a few clicks.** Plug in the key and press
+  "Find key". A slot that already answers challenge-response (for example from KeePassXC) is
+  used as it is. An empty slot 2 is set up by the app itself (HMAC-SHA1, no touch, like
+  `ykman otp chalresp`). It shows a recovery code once and can write the same secret to a
+  second key. A slot that is in use is never overwritten. After confirming with the master
+  password the vault needs the key, and removing it works the same way.
+- **The lock screen shows the YubiKey only once it is set up**, as one line. For vaults from
+  KeePassXC, "Protected with a YubiKey?" appears after a wrong key. "New vault" and "Change
+  master password" no longer have YubiKey options.
+
 ## 0.6.2
 
 - **YubiKey: the unlock screen no longer loads forever.** The USB library waited for the key

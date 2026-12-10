@@ -27,11 +27,13 @@ mod settings;
 mod tests;
 mod watch;
 pub mod writer;
+mod yubikey;
 
 pub use entries::*;
 pub use open::*;
 pub use settings::*;
 pub use watch::*;
+pub use yubikey::*;
 
 const CD_TYPE: &str = "AnotherKeepass.Type";
 const CD_KINDS: &str = "AnotherKeepass.Kinds";

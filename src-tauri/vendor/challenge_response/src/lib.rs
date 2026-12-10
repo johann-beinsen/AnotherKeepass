@@ -47,6 +47,17 @@ pub struct ChallengeResponse {
     backend: BackendType,
 }
 
+/// AnotherKeepass patch: see [`ChallengeResponse::slot_status`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SlotStatus {
+    /// major, minor, build
+    pub firmware: (u8, u8, u8),
+    /// slot 1 holds a configuration (only meaningful from firmware 2.1)
+    pub slot1: bool,
+    /// slot 2 holds a configuration (only meaningful from firmware 2.1)
+    pub slot2: bool,
+}
+
 /// AnotherKeepass patch: one conversation with the keys at a time. Two threads polling the same
 /// key (a check while the vault opens, a save while another vault unlocks) read each other's answers.
 static DEVICE: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -81,6 +92,25 @@ impl ChallengeResponse {
         let _one = exclusive();
         self.backend
             .read_serial_from_device(conf.device.bus_id, conf.device.address_id)
+    }
+
+    /// AnotherKeepass patch: the key's status report (ykpers YK_STATUS): firmware version and
+    /// which slots hold a configuration (touchLevel CONFIG1_VALID / CONFIG2_VALID, firmware >= 2.1).
+    /// Lets a caller refuse to overwrite a slot that is in use.
+    pub fn slot_status(&mut self, device: &Device) -> Result<SlotStatus> {
+        let _one = exclusive();
+        let (mut handle, interfaces) = self.backend.open_device(device.bus_id, device.address_id)?;
+        let mut buf = [0; usb::STATUS_UPDATE_PAYLOAD_SIZE];
+        // an idle key answers the feature report with its status (bytes 1..7)
+        self.backend
+            .wait(&mut handle, |f| !f.contains(Flags::SLOT_WRITE_FLAG), &mut buf)?;
+        self.backend.close_device(handle, interfaces)?;
+        let touch = u16::from_le_bytes([buf[5], buf[6]]);
+        Ok(SlotStatus {
+            firmware: (buf[1], buf[2], buf[3]),
+            slot1: touch & 0x01 != 0,
+            slot2: touch & 0x02 != 0,
+        })
     }
 
     pub fn write_config(&mut self, conf: Config, device_config: &mut DeviceModeConfig) -> Result<()> {

@@ -10,14 +10,17 @@ import { backend } from './backend';
 import { openExternal } from './open';
 import { SCHEMES, colorsOf, contrast, prefersDark, resolveTheme, type Colors, type Mode } from './schemes';
 import { type UpdateState } from './useUpdates';
+import { YubiKeySettings, type YubiKeyVault } from './YubiKeySetup';
 
 const SCHEMA = new Map(SECTIONS.flatMap(s => s.groups.flatMap(g => g.items)).map(i => [i.key, i] as const));
 
-export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, update, onCheckUpdate, onInstallUpdate, initialSection }: {
+export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, update, onCheckUpdate, onInstallUpdate, initialSection, yubikey }: {
   t: Strings; prefs: Prefs; onChange: (p: Prefs) => void; onBack: () => void; onSnack: (msg: string, error?: boolean) => void;
   update: UpdateState | null; onCheckUpdate: (manual: boolean) => Promise<UpdateState | null>; onInstallUpdate: () => void;
   /** section to open first (the start notice of the Store version opens 'browser') */
   initialSection?: string;
+  /** open local vaults for the YubiKey group under Security (desktop only) */
+  yubikey?: { vaults: YubiKeyVault[]; onChanged: (vault: YubiKeyVault, slot: string | undefined, keyfile: string | undefined) => void };
 }) {
   const ts = settingsStrings[prefs.lang];
   const [section, setSection] = useState(initialSection ?? SECTIONS[0].id);
@@ -64,6 +67,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
       ts.groups[g.id as keyof SettingsStrings['groups']]].some(x => x?.toLowerCase().includes(q))),
   }))).filter(r => r.items.length), [q, sections, ts]);
 
+  const ykFound = !!yubikey && !!q && [t.yubikey, t.ykIntro].some(x => x.toLowerCase().includes(q));
   const [confirmHello, setConfirmHello] = useState(false);
   const set = (key: PrefKey, value: Prefs[PrefKey]) => {
     // Windows Hello replaces the master passwords: only after an explicit OK
@@ -164,7 +168,8 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
         {q ? (
           <>
             <h2>{ts.ui.searchSettings}</h2>
-            {!results.length && <div className="empty"><Icon n="search_off" />{ts.ui.noSettings}</div>}
+            {!results.length && !ykFound && <div className="empty"><Icon n="search_off" />{ts.ui.noSettings}</div>}
+            {ykFound && yubikey && <YubiKeySettings t={t} vaults={yubikey.vaults} onChanged={yubikey.onChanged} />}
             {results.map(({ sec, g, items }) => (
               <section className="set-group" key={sec.id + g.id}>
                 <span className="label">{ts.sections[sec.id as keyof SettingsStrings['sections']]} · {ts.groups[g.id as keyof SettingsStrings['groups']]}</span>
@@ -200,6 +205,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
                 </section>
               );
             })}
+            {current.id === 'security' && yubikey && <YubiKeySettings t={t} vaults={yubikey.vaults} onChanged={yubikey.onChanged} />}
             {regShown && regCmd && (
               <section className="set-group">
                 <span className="label">{ts.ui.storeRegTitle}</span>
