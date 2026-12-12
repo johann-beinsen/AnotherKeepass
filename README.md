@@ -18,6 +18,15 @@ Your vaults stay ordinary `.kdbx` files that KeePassXC, KeePass2 and KeePassDX o
 How the code is organised: [ARCHITECTURE.md](ARCHITECTURE.md). How to contribute:
 [CONTRIBUTING.md](CONTRIBUTING.md). License: [GPL-3.0-or-later](LICENSE).
 
+## No warranty
+
+AnotherKeepass is a free, non-commercial hobby project by one person. It is provided as is,
+without warranty of any kind (see sections 15 and 16 of the [license](LICENSE)). There has
+been no external security audit yet, and bugs that lose data cannot be ruled out: keep backups
+of your vaults and of your master password, key file and spare YubiKey. Please report security
+problems privately as described in [SECURITY.md](SECURITY.md). Details:
+[warranty and liability](https://johann-beinsen.github.io/AnotherKeepass/en/privacy.html#liability).
+
 ## Develop
 
 ```bash

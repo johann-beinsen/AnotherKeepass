@@ -229,10 +229,10 @@
         <div><dt>Encryption</dt><dd>That of KDBX 4: AES-256 or ChaCha20, key derivation with Argon2 or AES-KDF. The app warns about weak derivation settings. Master password, optionally a key file and a YubiKey (challenge-response, compatible with KeePassXC).</dd></div>
         <div><dt>Separation</dt><dd>The open vault lives in the Rust process. The interface only receives a password when you show, copy or edit it.</dd></div>
         <div><dt>Locking</dt><dd>Locking overwrites keys and protected values in memory. Automatically on inactivity, screen lock or user switch (configurable).</dd></div>
-        <div><dt>Hardening</dt><dd>Other processes of the same user cannot read the app's memory. The browser and SSH connections are reachable only for your own user. Vaultwarden account data is protected with Windows DPAPI.</dd></div>
+        <div><dt>Hardening</dt><dd>On Windows the app locks its memory against reading by other programs of the same user; programs with administrator rights can get around this. The browser and SSH connections are reachable only for your own user. Vaultwarden account data is protected with Windows DPAPI.</dd></div>
         <div><dt>Never stored</dt><dd>The master password. For unlocking with Windows Hello, only a key stays in memory after locking, never on disk; closing a vault drops it.</dd></div>
         <div><dt>Updates</dt><dd>Only packages signed by the project are installed. Releases are built by GitHub Actions from the tagged source.</dd></div>
-        <div><dt>Limits</dt><dd>Whatever is on screen is also in the interface's memory. The Windows version is not code-signed yet. There has been no external security audit yet.</dd></div>
+        <div><dt>Limits</dt><dd>Whatever is on screen is also in the interface's memory. The Windows version is not code-signed yet. There has been no external security audit yet. No password manager can reliably protect you from malware on your computer.</dd></div>
       </dl>
     </div>
   </section>
@@ -376,7 +376,7 @@ npx tauri build</code></pre>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/blob/main/SECURITY.md">Security</a></li>
       </ul>
     </div>
-    <p class="fine">© 2026 johann-beinsen. Independent project, not affiliated with KeePass, KeePassXC or Bitwarden.</p>
+    <p class="fine">© 2026 johann-beinsen. Independent project, not affiliated with KeePass, KeePassXC or Bitwarden. Free and <a href="privacy.html#liability">without warranty</a>.</p>
   </div>
 </footer>
 

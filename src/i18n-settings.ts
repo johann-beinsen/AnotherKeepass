@@ -83,6 +83,7 @@ const en = {
     screenProtect: "Hide from screenshots and screen sharing",
     updateNow: "Check for updates",
     support: 'Help and support',
+    legal: 'Free and without warranty',
     browserForget: 'Disconnect all browsers',
     bwConnect: 'Connect Bitwarden account', vwConnect: 'Connect Vaultwarden server (self-hosted)',
     lang: "Language", theme: "Theme",
@@ -238,6 +239,7 @@ const en = {
     updateNow: "",
     browserForget: 'Removes the pairings and “allow all” of the unlocked vaults. Extensions ask again.',
     support: 'Questions, problems or ideas: the support form on the website.',
+    legal: 'A free hobby project, without warranty and not externally audited. Back up your vaults regularly.',
   },
   options: {
     terracotta: "Terracotta (default)",
@@ -335,6 +337,7 @@ const de: SettingsStrings = {
     screenProtect: "Vor Screenshots und Bildschirmfreigabe verbergen",
     updateNow: "Nach Updates suchen",
     support: 'Hilfe und Support',
+    legal: 'Kostenlos und ohne Gewähr',
     browserForget: 'Alle Browser-Verbindungen trennen',
     bwConnect: 'Bitwarden-Konto verbinden', vwConnect: 'Vaultwarden-Server verbinden (selbst gehostet)',
     lang: "Sprache", theme: "Design",
@@ -490,6 +493,7 @@ const de: SettingsStrings = {
     updateNow: "",
     browserForget: 'Entfernt Verbindungen und „Alle erlauben“ der entsperrten Tresore. Erweiterungen fragen danach neu.',
     support: 'Fragen, Probleme oder Ideen: das Support-Formular auf der Website.',
+    legal: 'Ein kostenloses Hobbyprojekt, ohne Gewähr und nicht extern geprüft. Mach regelmäßig Sicherungskopien deiner Tresore.',
   },
   options: {
     terracotta: "Terrakotta (Standard)",
@@ -585,6 +589,7 @@ const fr: SettingsStrings = {
     screenProtect: "Masquer aux captures et au partage d’écran",
     updateNow: "Rechercher des mises à jour",
     support: 'Aide et support',
+    legal: 'Gratuit et sans garantie',
     browserForget: 'Déconnecter tous les navigateurs',
     bwConnect: 'Connecter un compte Bitwarden', vwConnect: 'Connecter un serveur Vaultwarden (auto-hébergé)',
     lang: "Langue", theme: "Thème",
@@ -740,6 +745,7 @@ const fr: SettingsStrings = {
     updateNow: "",
     browserForget: 'Supprime les connexions et « Tout autoriser » des coffres déverrouillés. Les extensions redemandent.',
     support: 'Questions, problèmes ou idées : le formulaire de support sur le site.',
+    legal: 'Un projet personnel gratuit, sans garantie et sans audit externe. Sauvegarde régulièrement tes coffres.',
   },
   options: {
     terracotta: "Terre cuite (par défaut)",
@@ -835,6 +841,7 @@ const es: SettingsStrings = {
     screenProtect: "Ocultar en capturas y al compartir pantalla",
     updateNow: "Buscar actualizaciones",
     support: 'Ayuda y soporte',
+    legal: 'Gratis y sin garantía',
     browserForget: 'Desconectar todos los navegadores',
     bwConnect: 'Conectar cuenta de Bitwarden', vwConnect: 'Conectar servidor Vaultwarden (autoalojado)',
     lang: "Idioma", theme: "Tema",
@@ -990,6 +997,7 @@ const es: SettingsStrings = {
     updateNow: "",
     browserForget: 'Quita las conexiones y «Permitir todo» de las bóvedas desbloqueadas. Las extensiones vuelven a pedir.',
     support: 'Preguntas, problemas o ideas: el formulario de soporte en la web.',
+    legal: 'Un proyecto personal gratuito, sin garantía y sin auditoría externa. Haz copias de seguridad de tus bóvedas con regularidad.',
   },
   options: {
     terracotta: "Terracota (predeterminado)",

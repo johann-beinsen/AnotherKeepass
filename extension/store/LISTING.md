@@ -49,6 +49,8 @@ Every browser needs your one-time approval in the app before it receives anythin
 
 Open source under GPL-3.0: https://github.com/johann-beinsen/AnotherKeepass
 
+A free hobby project, provided without warranty. There has been no external security audit yet: https://johann-beinsen.github.io/AnotherKeepass/en/privacy.html#liability
+
 ## Deutsch
 
 **Name:** AnotherKeepass
@@ -81,6 +83,8 @@ Berechtigungen und Daten
 Jeder Browser braucht einmal deine Zustimmung in der App, bevor er etwas bekommt. Die App fragt vor jedem Login, außer du hast das dauerhaft erlaubt.
 
 Open Source unter GPL-3.0: https://github.com/johann-beinsen/AnotherKeepass
+
+Ein kostenloses Hobbyprojekt, ohne Gewähr. Ein externes Sicherheitsaudit gab es noch nicht: https://johann-beinsen.github.io/AnotherKeepass/datenschutz.html#haftung
 
 ## Chrome Web Store: privacy tab
 

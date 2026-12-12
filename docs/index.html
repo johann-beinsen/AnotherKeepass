@@ -229,10 +229,10 @@
         <div><dt>Verschlüsselung</dt><dd>Die von KDBX 4: AES-256 oder ChaCha20, Schlüsselableitung mit Argon2 oder AES-KDF. Die App warnt bei schwachen Ableitungs-Einstellungen. Master-Passwort, optional Schlüsseldatei und YubiKey (Challenge-Response, kompatibel mit KeePassXC).</dd></div>
         <div><dt>Trennung</dt><dd>Der geöffnete Tresor liegt im Rust-Prozess. Die Oberfläche erhält ein Passwort nur, wenn du es anzeigst, kopierst oder bearbeitest.</dd></div>
         <div><dt>Sperren</dt><dd>Beim Sperren werden Schlüssel und geschützte Werte im Speicher überschrieben. Automatisch bei Inaktivität, Bildschirmsperre oder Benutzerwechsel (einstellbar).</dd></div>
-        <div><dt>Härtung</dt><dd>Andere Prozesse des Benutzers können den Speicher der App nicht auslesen. Browser- und SSH-Verbindung sind nur für den eigenen Benutzer erreichbar. Kontodaten für Vaultwarden schützt Windows DPAPI.</dd></div>
+        <div><dt>Härtung</dt><dd>Unter Windows sperrt die App ihren Speicher gegen das Auslesen durch andere Programme des Benutzers; Programme mit Administratorrechten können das umgehen. Browser- und SSH-Verbindung sind nur für den eigenen Benutzer erreichbar. Kontodaten für Vaultwarden schützt Windows DPAPI.</dd></div>
         <div><dt>Gespeichert wird nie</dt><dd>Das Master-Passwort. Für das Entsperren mit Windows Hello bleibt nach dem Sperren nur ein Schlüssel im Arbeitsspeicher, nicht auf der Festplatte; Schließen eines Tresors verwirft ihn.</dd></div>
         <div><dt>Updates</dt><dd>Nur Pakete mit der Signatur des Projekts werden installiert. Releases baut GitHub Actions aus dem getaggten Quellstand.</dd></div>
-        <div><dt>Grenzen</dt><dd>Was gerade auf dem Bildschirm steht, liegt auch im Speicher der Oberfläche. Die Windows-Version ist noch nicht code-signiert. Es gab noch kein externes Sicherheitsaudit.</dd></div>
+        <div><dt>Grenzen</dt><dd>Was gerade auf dem Bildschirm steht, liegt auch im Speicher der Oberfläche. Die Windows-Version ist noch nicht code-signiert. Es gab noch kein externes Sicherheitsaudit. Gegen Schadsoftware auf deinem Rechner kann kein Passwortmanager verlässlich schützen.</dd></div>
       </dl>
     </div>
   </section>
@@ -393,7 +393,7 @@ npx tauri build</code></pre>
         <li><a href="https://github.com/johann-beinsen/AnotherKeepass/blob/main/SECURITY.md">Sicherheit</a></li>
       </ul>
     </div>
-    <p class="fine">© 2026 johann-beinsen. Unabhängiges Projekt, nicht verbunden mit KeePass, KeePassXC oder Bitwarden.</p>
+    <p class="fine">© 2026 johann-beinsen. Unabhängiges Projekt, nicht verbunden mit KeePass, KeePassXC oder Bitwarden. Kostenlos und <a href="datenschutz.html#haftung">ohne Gewähr</a>.</p>
   </div>
 </footer>
 

@@ -11,6 +11,10 @@
 - **The lock screen shows the YubiKey only once it is set up**, as one line. For vaults from
   KeePassXC, "Protected with a YubiKey?" appears after a wrong key. "New vault" and "Change
   master password" no longer have YubiKey options.
+- **No-warranty note in the open.** Settings → General → Help now has "Free and without
+  warranty", which opens the new "Warranty and liability" section of the privacy page. The
+  website footer, README and store texts say the same, and the website's security section no
+  longer promises more than the hardening does.
 
 ## 0.6.2
 
