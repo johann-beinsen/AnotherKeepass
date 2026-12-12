@@ -1449,3 +1449,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .resizer:focus-visible { outline: none; }
 .app.resizing { transition: none; cursor: col-resize; user-select: none; }
 .app.narrow:not(.rail) ~ .resizer, .app.narrow:not(.rail) > .resizer { display: none; }
+
+/* connected browsers: one line each */
+.set-conn { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.set-conn-name { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.set-conn-name small { color: var(--on-surface-var); font-size: 13px; }

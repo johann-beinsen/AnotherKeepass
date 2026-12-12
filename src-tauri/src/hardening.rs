@@ -116,27 +116,6 @@ fn user_sid_of(process: windows_sys::Win32::Foundation::HANDLE) -> Option<Vec<u8
     }
 }
 
-/// The process serving a named pipe runs as the current user (our own browser server).
-#[cfg(windows)]
-pub fn pipe_server_is_me(pipe: windows_sys::Win32::Foundation::HANDLE) -> bool {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
-    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
-    unsafe {
-        let mut pid = 0u32;
-        if GetNamedPipeServerProcessId(pipe, &mut pid) == 0 {
-            return false;
-        }
-        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if h.is_null() {
-            return false;
-        }
-        let theirs = user_sid_of(h);
-        CloseHandle(h);
-        theirs.is_some() && theirs == user_sid_of(GetCurrentProcess())
-    }
-}
-
 /// Owner of a pipe (needs READ_CONTROL on the handle) is SYSTEM, Administrators or the
 /// current user: a pipe another user squatted is refused.
 #[cfg(windows)]

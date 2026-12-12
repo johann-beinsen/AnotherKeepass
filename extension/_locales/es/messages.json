@@ -12,7 +12,7 @@
     "message": "Conectando con AnotherKeepass…"
   },
   "offline": {
-    "message": "No se puede contactar con AnotherKeepass. Abre la app y comprueba que Ajustes > Navegador y relleno > Avanzado > «Permitir la extensión de AnotherKeepass» está activado."
+    "message": "No se puede contactar con AnotherKeepass. Abre la app y comprueba que Ajustes > Navegador y relleno > «Conectar con el navegador» está activado."
   },
   "retry": {
     "message": "Reintentar"
@@ -106,6 +106,9 @@
   },
   "saveFailed": {
     "message": "No guardado"
+  },
+  "siteOn": {
+    "message": "Activa en este sitio"
   },
   "passkeys": {
     "message": "Llaves de acceso de AnotherKeepass"

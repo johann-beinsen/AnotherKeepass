@@ -114,7 +114,7 @@ pub(super) async fn open_remote(
     crate::sync::after_change(&mut map, &path);
     let d = dto(&path, map.get(&path).ok_or("vault_closed")?);
     drop(map);
-    crate::browser_server::notify("database-unlocked");
+    crate::browser_host::notify("database-unlocked");
     Ok(d)
 }
 
@@ -213,7 +213,7 @@ pub(super) async fn open_with(
     crate::sync::after_change(&mut map, &path);
     let d = dto(&path, map.get(&path).ok_or("vault_closed")?);
     drop(map);
-    crate::browser_server::notify("database-unlocked");
+    crate::browser_host::notify("database-unlocked");
     // after the UI got the listing: SSH keys to the agent, an Auto-Type may be waiting for this unlock
     let app2 = app.clone();
     std::thread::spawn(move || {

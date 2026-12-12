@@ -9,8 +9,9 @@
 // it): a click counts only once the list has stood still for a moment, not while the page shows
 // something of its own over it, and values go only into fields a person can clearly see.
 import type { Item, ListKind, ListReply, PendingSave } from './background';
-import { type Control, type Group, type Hit, classify, covered, exposed, opacity, usable } from './fields';
+import { type Control, type Group, type Hit, classify, covered, exposed, opacity, usable, watchFilled } from './fields';
 import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fillNew, fillOtp } from './autofill';
+import { DEFAULTS, loadOptions } from './options';
 
 (() => {
   if ((window as { __akpInline?: boolean }).__akpInline) return;
@@ -22,26 +23,47 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   const token = Math.random().toString(36).slice(2);
   const top = window === window.top;
 
+  // soft motion: everything eases in and out within ~200 ms (well inside ARM_MS, so a click is
+  // never armed while the list is still fading); reduced-motion users get none of it
+  const EASE = 'cubic-bezier(.2, 0, 0, 1)';
   const CSS = `
     :host { all: initial; }
-    .btn { position: fixed; z-index: 2147483646; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px;
-      display: grid; place-items: center; cursor: pointer; background: #8f4c21; color: #fff; box-shadow: 0 1px 3px #0004; }
+    .btn { position: fixed; z-index: 2147483646; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9px;
+      display: grid; place-items: center; cursor: pointer; background: #8f4c21; color: #fff;
+      box-shadow: 0 1px 2px #0003, 0 2px 8px #8f4c2144;
+      transition: transform .16s ${EASE}, box-shadow .16s ${EASE}, background-color .16s ${EASE};
+      animation: pop .22s ${EASE} both; }
+    .btn:hover { transform: scale(1.1); background: #a2592b; box-shadow: 0 1px 2px #0003, 0 4px 14px #8f4c2166; }
+    .btn:active { transform: scale(.93); }
     .btn svg { width: 15px; height: 15px; fill: currentColor; }
     .btn b { position: absolute; right: -5px; top: -6px; min-width: 15px; height: 15px; border-radius: 8px; padding: 0 3px;
       box-sizing: border-box; font: 700 10px/15px system-ui, sans-serif; text-align: center; background: #ffb68b; color: #512400; }
-    .menu, .bar { position: fixed; inset: auto; margin: 0; padding: 6px; border: 0; border-radius: 16px; box-sizing: border-box;
-      background: #221d18; color: #ece0d4; box-shadow: 0 8px 28px #0007; font: 14px/1.35 system-ui, "Segoe UI", sans-serif; }
+    .menu, .bar { position: fixed; inset: auto; margin: 0; padding: 6px; border: 0; border-radius: 20px; box-sizing: border-box;
+      background: #221d18; color: #ece0d4; font: 14px/1.35 system-ui, "Segoe UI", sans-serif;
+      box-shadow: 0 1px 2px #0006, 0 14px 36px #0007, inset 0 0 0 1px #ffffff14;
+      opacity: 0; transform: translateY(var(--dy, -6px)) scale(.97); transform-origin: var(--origin, top center);
+      transition: opacity .12s ${EASE}, transform .12s ${EASE};
+      transition: opacity .12s ${EASE}, transform .12s ${EASE}, overlay .12s ${EASE} allow-discrete, display .12s ${EASE} allow-discrete; }
+    .menu:popover-open, .bar:popover-open { opacity: 1; transform: none;
+      transition: opacity .2s ${EASE}, transform .24s ${EASE};
+      transition: opacity .2s ${EASE}, transform .24s ${EASE}, overlay .2s ${EASE} allow-discrete, display .2s ${EASE} allow-discrete; }
+    @starting-style { .menu:popover-open, .bar:popover-open { opacity: 0; transform: translateY(var(--dy, -6px)) scale(.97); } }
     .menu { width: 300px; max-height: 340px; overflow: auto; }
-    .bar { top: 12px; right: 12px; width: 340px; padding: 12px; }
+    .menu.up { --dy: 6px; --origin: bottom center; }
+    .bar { --dy: -14px; top: 12px; right: 12px; width: 340px; padding: 14px; --origin: top right; }
     .head { padding: 8px 10px 6px; font-weight: 700; font-size: 13px; }
     .bar .head { padding: 0 0 2px; font-size: 14px; }
     .note { padding: 6px 10px 10px; color: #d3c4b4; }
     .bar .note { padding: 0 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px;
-      background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .menu[data-anim] > *, .bar > * { animation: rise .26s ${EASE} both; animation-delay: calc(var(--i, 0) * 26ms); }
+    .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 14px;
+      background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+      transition: background-color .14s ${EASE}, transform .14s ${EASE}; }
     .item:hover, .item:focus-visible, .item.sel { background: #3a332c; outline: none; }
-    .av { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      background: #ece0d4; color: #512400; font-weight: 700; font-size: 15px; }
+    .item:active { transform: scale(.985); }
+    .av { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+      background: #ece0d4; color: #512400; font-weight: 700; font-size: 15px; transition: transform .2s ${EASE}; }
+    .item:hover .av, .item.sel .av { transform: scale(1.06); }
     .av svg { width: 18px; height: 18px; fill: currentColor; }
     .txt { min-width: 0; display: grid; }
     .txt b, .txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -49,17 +71,31 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     .txt small.mono { font-family: ui-monospace, Consolas, monospace; }
     .row { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
     .act { margin: 0 10px 8px; padding: 6px 14px; border: 0; border-radius: 999px; font: inherit; font-weight: 600;
-      background: #ffb68b; color: #512400; cursor: pointer; }
+      background: #ffb68b; color: #512400; cursor: pointer;
+      transition: filter .14s ${EASE}, transform .14s ${EASE}, background-color .14s ${EASE}; }
+    .act:hover { filter: brightness(1.07); }
+    .act:active { transform: scale(.96); }
     .bar .act { margin: 0; }
     .act.text { background: none; color: #ffb68b; }
+    .act.text:hover { background: #ffb68b1f; filter: none; }
+    .glow { position: fixed; z-index: 2147483646; pointer-events: none; box-sizing: border-box;
+      box-shadow: 0 0 0 3px #d9814a66, 0 0 20px 2px #d9814a55; animation: glow 1s ${EASE} both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } }
+    @keyframes pop { from { opacity: 0; transform: scale(.6); } }
+    @keyframes glow { 0% { opacity: 0; transform: scale(.985); } 22% { opacity: 1; transform: none; } 100% { opacity: 0; } }
     @media (prefers-color-scheme: light) {
-      .menu, .bar { background: #fff8f3; color: #1f1b16; box-shadow: 0 8px 28px #0003; }
+      .menu, .bar { background: #fff8f3; color: #1f1b16; box-shadow: 0 1px 2px #0002, 0 14px 36px #0002, inset 0 0 0 1px #0000000f; }
       .note, .txt small { color: #51453a; }
       .item:hover, .item:focus-visible, .item.sel { background: #efe5dc; }
       .av { background: #8f4c21; color: #fff; }
       .act { background: #8f4c21; color: #fff; }
       .act.text { background: none; color: #8f4c21; }
-    }`;
+      .act.text:hover { background: #8f4c2114; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    :host([data-still]) *, :host([data-still]) *::before, :host([data-still]) *::after { transition: none !important; animation: none !important; }`;
   // Material icons (24px grid)
   const ICON: Record<string, string> = {
     key: 'M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
@@ -91,6 +127,9 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   root.append(style, menu, bar);
   const attach = () => { if (!host.isConnected) document.documentElement.append(host); };
 
+  // the switches from the app's settings, and whether the popup turned this site off
+  let opt = DEFAULTS;
+  let off = false;
   let hits = new Map<Control, Hit>();
   const buttons = new Map<Control, HTMLButtonElement>();
   const lists = new Map<ListKind, ListReply>(); // fetched once per page (until lock/unlock, save or pick)
@@ -103,7 +142,8 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   const listed = new WeakSet<Control>(); // fields that already have our listeners
   const kindOf = (el: Control): ListKind | null => {
     const h = hits.get(el);
-    return h && !(h.group === 'new' && h.role === 'username') ? KIND[h.group] : null;
+    if (off || !h || (h.group === 'new' && h.role === 'username')) return null;
+    return !opt.cards && (h.group === 'card' || h.group === 'identity') ? null : KIND[h.group];
   };
 
   // ---- clickjacking guards
@@ -138,18 +178,18 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   // ---- the button in each field
   function scan() {
     hits = classify();
-    for (const [el, b] of buttons) if (!kindOf(el) || !el.isConnected) { b.remove(); buttons.delete(el); }
+    for (const [el, b] of buttons) if (!opt.icon || !kindOf(el) || !el.isConnected) { b.remove(); buttons.delete(el); }
     for (const el of hits.keys()) {
       const kind = kindOf(el);
       if (!kind) continue;
       if (!listed.has(el)) {
         listed.add(el);
-        el.addEventListener('focus', () => { if (!filling && kindOf(el)) show(el, false); });
+        el.addEventListener('focus', () => { if (!filling && opt.autoList && kindOf(el)) show(el, false); });
         el.addEventListener('keydown', e => onKey(e as KeyboardEvent));
         el.addEventListener('input', e => onInput(e));
       }
       // a button only where it fits (not in code cells, split card numbers or selects)
-      if (buttons.has(el) || el instanceof HTMLSelectElement || el.getBoundingClientRect().width < 100) continue;
+      if (!opt.icon || buttons.has(el) || el instanceof HTMLSelectElement || el.getBoundingClientRect().width < 100) continue;
       const b = document.createElement('button');
       b.className = 'btn';
       b.tabIndex = -1;
@@ -180,6 +220,10 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     }
   }
   function place() {
+    for (const [ring, el] of glows) {
+      const r = el.getBoundingClientRect();
+      Object.assign(ring.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    }
     for (const [el, b] of buttons) {
       const r = el.getBoundingClientRect();
       // no button floating over whatever covers the field (a sticky header, an overlay)
@@ -194,12 +238,34 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       menu.style.left = `${left}px`;
       menu.style.top = under ? `${r.bottom + 6}px` : '';
       menu.style.bottom = under ? '' : `${innerHeight - r.top + 6}px`;
+      menu.classList.toggle('up', !under);
       // the list moved (the page moved the field): it must stand still a moment before a click counts
       const pos = `${menu.style.left} ${menu.style.top} ${menu.style.bottom}`;
       if (pos !== lastPos) { lastPos = pos; arm(); }
     }
   }
   let lastPos = '';
+
+  // ---- a soft glow around every field that was just filled
+  const glows = new Map<HTMLElement, Control>();
+  let burst = 0; // the fields of one fill light up one after the other
+  let burstTimer: ReturnType<typeof setTimeout> | undefined;
+  function glow(el: Control) {
+    // without motion the ring would never end, so there is none
+    if (!el.isConnected || !opt.animations || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ring = document.createElement('div');
+    ring.className = 'glow';
+    ring.style.borderRadius = getComputedStyle(el).borderRadius;
+    ring.style.animationDelay = `${Math.min(burst++, 8) * 70}ms`;
+    clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => { burst = 0; }, 250);
+    ring.addEventListener('animationend', () => { ring.remove(); glows.delete(ring); });
+    glows.set(ring, el);
+    root.append(ring);
+    attach();
+    place();
+  }
+  watchFilled(glow);
 
   // ---- the list under the field
   /** `user`: asked for (button, shortcut). Opened by focus alone, the list stays away unless it
@@ -214,7 +280,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     query = '';
     if (user) {
       reveal();
-      if (!lists.get(kind)?.items) menu.replaceChildren(head(kind), note(t('checking')));
+      if (!lists.get(kind)?.items) put(head(kind), note(t('checking')));
     }
     if (!lists.get(kind)?.items) {
       let p = loading.get(kind);
@@ -248,6 +314,14 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     showing++;
     if (menu.matches(':popover-open')) menu.hidePopover();
   }
+  /** Puts new content into the list. It slides in (one after the other) only when the list
+   *  appears or changes its kind of content, not on each key typed into the filter. */
+  function put(...nodes: HTMLElement[]) {
+    const animate = !menu.querySelector('.item');
+    nodes.forEach((n, i) => n.style.setProperty('--i', String(Math.min(i, 7))));
+    menu.toggleAttribute('data-anim', animate);
+    menu.replaceChildren(...nodes);
+  }
   const head = (kind: ListKind) => Object.assign(document.createElement('div'), { className: 'head', textContent: t(HEAD[kind]) });
   const note = (text: string) => Object.assign(document.createElement('div'), { className: 'note', textContent: text });
   function action(label: string, run: () => void, cls = 'act') {
@@ -269,16 +343,16 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     const r = lists.get(kind);
     const again = () => { lists.clear(); if (open) show(open, true); };
     const retry = (msg: object) => async () => {
-      menu.replaceChildren(head(kind), note(t('confirmInApp')));
+      put(head(kind), note(t('confirmInApp')));
       await send(msg).catch(() => {});
       again();
     };
-    if (!r || r.state === 'offline') return menu.replaceChildren(head(kind), note(t('offline')), action(t('retry'), retry({ type: 'state' })));
-    if (r.state === 'locked') return menu.replaceChildren(head(kind), note(t('locked')), action(t('unlock'), retry({ type: 'state', unlock: true })));
-    if (r.state === 'unpaired') return menu.replaceChildren(head(kind), note(t('unpaired')), action(t('pair'), retry({ type: 'pair' })));
-    if (!r.items) return menu.replaceChildren(head(kind), note(t('denied')), action(t('retry'), again));
+    if (!r || r.state === 'offline') return put(head(kind), note(t('offline')), action(t('retry'), retry({ type: 'state' })));
+    if (r.state === 'locked') return put(head(kind), note(t('locked')), action(t('unlock'), retry({ type: 'state', unlock: true })));
+    if (r.state === 'unpaired') return put(head(kind), note(t('unpaired')), action(t('pair'), retry({ type: 'pair' })));
+    if (!r.items) return put(head(kind), note(t('denied')), action(t('retry'), again));
     if (!r.items.length) return close();
-    menu.replaceChildren(head(kind), ...shown(kind).map((it, n) => row(kind, it, n)));
+    put(head(kind), ...shown(kind).map((it, n) => row(kind, it, n)));
   }
   function row(kind: ListKind, it: Item, n: number) {
     const b = document.createElement('button');
@@ -311,7 +385,10 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     else return;
     e.preventDefault();
     e.stopPropagation();
-    if (open) render();
+    menu.querySelectorAll<HTMLElement>('.item').forEach((b, i) => {
+      b.classList.toggle('sel', i === sel);
+      if (i === sel) b.scrollIntoView({ block: 'nearest' });
+    });
   }
   /** Typing into the user name field narrows the logins; the list hides when nothing fits. */
   function onInput(e: Event) {
@@ -331,7 +408,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   function warnHidden(el: Control) {
     open = el;
     reveal();
-    menu.replaceChildren(note(t('hiddenField')));
+    put(note(t('hiddenField')));
     setTimeout(() => { if (open === el && !menu.querySelector('.item')) close(); }, 4000);
   }
   async function pick(kind: ListKind, uuid: string, from: Control) {
@@ -344,7 +421,10 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     if (!safe.has(from)) return warnHidden(from);
     filling = true;
     try {
-      if (kind === 'login') fillLogin(from, safe, data as { login: string; password: string });
+      if (kind === 'login') {
+        fillLogin(from, safe, data as { login: string; password: string });
+        if (opt.submit) submit(from, safe);
+      }
       else if (kind === 'new') { fillNew(from, safe, data.password); lists.delete('new'); } // next time a fresh one
       else if (kind === 'otp' && data.code) fillOtp(from, safe, data.code);
       else if (kind === 'card') fillCard(from, safe, data as CardData);
@@ -352,6 +432,16 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
     } finally {
       filling = false;
     }
+  }
+
+  /** Option "send the form": only a form whose password field was just filled. */
+  function submit(from: Control, safe: Map<Control, Hit>) {
+    const pass = [...safe].find(([el, h]) => el.form && el.form === from.form && h.group === 'login' && h.role === 'password' && el.value)?.[0];
+    const form = pass?.form;
+    if (!form) return;
+    const button = form.querySelector<HTMLElement>('button[type=submit], input[type=submit], button:not([type])');
+    // a moment for the page's own handlers to see the values
+    setTimeout(() => { if (button?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) button.click(); else form.requestSubmit(); }, 100);
   }
 
   /** Alt+Shift+L in a recognised field: the list, or the only login straight away. */
@@ -364,6 +454,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   // ---- seeing a login being sent (for "Save login?")
   let lastSent = '';
   function capture(form: HTMLFormElement | null) {
+    if (off) return;
     hits = classify();
     const group = [...hits].filter(([el]) => el.form === form);
     const value = (g: Group, role: string) => group.find(([el, h]) => h.group === g && h.role === role && el.value)?.[0].value ?? '';
@@ -397,7 +488,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
   // ---- "Save login?" bar (top frame only)
   let barArmedAt = 0;
   async function offerSave() {
-    if (!top) return;
+    if (!top || off || !opt.offerSave) return;
     const p = await send<PendingSave | null>({ type: 'pending' }).catch(() => null);
     if (!p) return;
     attach();
@@ -419,6 +510,7 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       action(t('notNow'), answer('later'), 'act text'),
       action(t(p.update ? 'update' : 'save'), answer('save')),
     );
+    [...bar.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));
     if (!bar.matches(':popover-open')) bar.showPopover();
     barArmedAt = performance.now() + ARM_MS;
   }
@@ -449,13 +541,24 @@ import { type CardData, type IdentityData, fillCard, fillIdentity, fillLogin, fi
       // keyboard shortcut: only the frame with the focus answers
       const el = document.activeElement as Control | null;
       if (document.hasFocus() && el && hits.has(el) && kindOf(el)) { reply(true); command(el); }
-    } else if (msg?.type === 'fillCard' && msg.card && msg.token !== token && msg.origin === location.origin) {
+    } else if (!off && msg?.type === 'fillCard' && msg.card && msg.token !== token && msg.origin === location.origin) {
       // split payment fields in other frames of the same provider
       hits = classify();
       filling = true;
       try { fillCard(null, visibleHits(), msg.card); } finally { filling = false; }
     }
   });
-  scan();
-  offerSave();
+  /** Applies the switches, now and whenever they change. */
+  async function configure() {
+    const [next, site] = await Promise.all([loadOptions().catch(() => DEFAULTS), send<{ off?: boolean } | null>({ type: 'site' }).catch(() => null)]);
+    opt = next;
+    off = site?.off === true;
+    host.toggleAttribute('data-still', !opt.animations);
+    if (off) { close(); if (bar.matches(':popover-open')) bar.hidePopover(); }
+    scan();
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && ('options' in changes || 'offSites' in changes)) configure();
+  });
+  configure().then(offerSave);
 })();

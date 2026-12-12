@@ -7,10 +7,8 @@ saying what it is for; this page is the map.
 ## Processes
 
 ```
-browser extension ─ native messaging ─ anotherkeepass.exe --proxy ─┐
-(KeePassXC-Browser)                    (proxy.rs)                  │ named pipe / socket
-own extension (extension/) ── ws://127.0.0.1:47811 (browser_ws.rs) ┤
-                                                                   ▼
+own browser extension (extension/) ── ws://127.0.0.1:47811 (browser_ws.rs) ─┐
+                                                                             ▼
 WebView (React UI) ── Tauri commands ──► Rust main process ◄── SSH clients (ssh.rs, pipe)
                     ◄─ events ─────────  (vaults, crypto, tray, Auto-Type)
 ```
@@ -43,8 +41,8 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 | `vault/` | Open vaults. `mod.rs` core and DTOs, `open.rs` lifecycle and Windows Hello, `entries.rs` entry/folder commands, `settings.rs`, `watch.rs` reload on external changes |
 | `bitwarden/` | Vaultwarden: `crypto.rs` keys and EncStrings, `api.rs` HTTP, `mapping.rs` cipher ↔ entry |
 | `sync.rs` | Two-way sync of a `.kdbx` and an account |
-| `browser/` | KeePassXC-Browser protocol: `mod.rs` session and dispatch, `actions.rs` logins/save/TOTP/groups, `webauthn.rs` passkeys |
-| `browser_server.rs`, `proxy.rs` | Pipe server for the extension, native-messaging proxy mode |
+| `browser/` | Protocol with the own extension: `mod.rs` session and dispatch, `actions.rs` logins/save/TOTP, `items.rs` cards/addresses/copy, `webauthn.rs` passkeys |
+| `browser_ws.rs`, `browser_host.rs` | WebSocket server for the extension; the app side of the protocol (dialogs, clipboard, lock notes) and the removal of old native-messaging manifests |
 | `browser_ws.rs` | Local WebSocket for the own extension: same protocol, only browser-extension origins |
 | `passkeys.rs` | WebAuthn software authenticator (signing, attestation) |
 | `autotype.rs`, `quick.rs` | Auto-Type and the quick-access window |
@@ -75,7 +73,7 @@ writes the file (`write_db`); for an account, only the changed items go to the s
   - DLLs load only from safe folders.
   - Crash reports contain no heap memory.
   - For troubleshooting, `AKP_NO_HARDENING=1` turns these off.
-- The browser and SSH pipes are owner-only. The proxy checks that the pipe server is ours.
+- The SSH pipe is owner-only.
 - The WebSocket for the own extension listens on 127.0.0.1 only and accepts only
   `chrome-extension://` and `moz-extension://` origins (a web page cannot fake its origin);
   every extension still has to be approved once, and the dialog names it.
@@ -86,8 +84,8 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 ## Own browser extension (`extension/`)
 
 Manifest V3 for Chrome, Edge and Firefox, TypeScript, built with `npm run extension` into
-`extension/dist/chrome` and `extension/dist/firefox`. `link.ts` speaks the KeePassXC-Browser
-protocol (tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
+`extension/dist/chrome` and `extension/dist/firefox`. `link.ts` speaks the protocol of
+`browser/` (NaCl boxes, tweetnacl; it began as the KeePassXC-Browser protocol) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
 needs no registry entries, which is why it works the same in the Microsoft Store version.
 
 - `popup.ts`: state, logins of the page, fill (`scripting.executeScript`), copy (through the

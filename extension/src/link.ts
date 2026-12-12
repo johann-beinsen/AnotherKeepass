@@ -2,6 +2,7 @@
 // KeePassXC-Browser protocol: a key exchange, then every message NaCl-box encrypted.
 // Pairing ("associate") is stored per vault (database hash) in chrome.storage.local.
 import nacl from 'tweetnacl';
+import { type Options } from './options';
 
 export const PORTS = [47811, 47812, 47813];
 const CLIENT_ID = 'anotherkeepass-extension';
@@ -70,6 +71,7 @@ export class Link {
       this.hostKey = unb64(r.publicKey);
       // traffic keeps a Chrome MV3 service worker alive while the socket is open
       this.ping = setInterval(() => this.ws?.send(JSON.stringify({ action: 'ping' })), 20_000);
+      this.onNote('connected');
       return true;
     }
     return false;
@@ -114,6 +116,12 @@ export class Link {
     const plain = nacl.box.open(unb64(r.message), unb64(r.nonce), this.hostKey, this.keys.secretKey);
     if (!plain) return { error: 'decrypt', errorCode: 'decrypt' };
     return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  /** The app's switches for the extension; null when not connected (or an older app). */
+  async settings(): Promise<Options | null> {
+    const r = await this.call('akp-settings');
+    return r.options && typeof r.options === 'object' ? r.options as Options : null;
   }
 
   /** Where we stand with the active vault: app reachable, unlocked, paired? */

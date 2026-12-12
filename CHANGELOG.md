@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **More settings for the browser extension** (Settings > Browser and filling): button in
+  input fields, list on click, offering to save, cards and addresses, animations, copying the
+  two-factor code after a fill, signing in right after filling (off by default), and a list of
+  connected browsers that can be removed one by one. The popup can switch the extension off
+  for a single site. App and extension both need this version.
+
+- **Browser extension: softer motion.** The list, field button and save bar fade and slide in
+  and out, rows and buttons react to hover and press, and the popup rises in gently. Filled
+  fields glow briefly. All of it is off with "reduce motion" in the system settings.
+- **KeePassXC-Browser is no longer supported.** The app no longer serves the KeePassXC socket,
+  has no native messaging proxy, no browser list and no "Update native messaging manifests"
+  option. The own extension connects over the local WebSocket; "Connect to the browser" is
+  the only switch. Existing pairings stay valid. At the next start the app removes the
+  manifests it once registered and restores KeePassXC's own. Microsoft Store users who ran the
+  PowerShell lines earlier can remove the keys themselves:
+  `foreach ($p in 'Google\Chrome','Chromium','Microsoft\Edge','Mozilla') { Remove-Item "HKCU:\Software\$p\NativeMessagingHosts\org.keepassxc.keepassxc_browser" -ErrorAction SilentlyContinue }`
+
 - **YubiKey: set up in Settings → Security, in a few clicks.** Plug in the key and press
   "Find key". A slot that already answers challenge-response (for example from KeePassXC) is
   used as it is. An empty slot 2 is set up by the app itself (HMAC-SHA1, no touch, like

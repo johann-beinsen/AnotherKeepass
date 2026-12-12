@@ -1,10 +1,8 @@
 //! Local WebSocket server for AnotherKeepass's own browser extension.
 //!
-//! Native messaging needs a registry entry per browser, which the Microsoft Store package may
-//! not write and which companies often block by policy. The own extension connects straight to
-//! `ws://127.0.0.1:<port>` instead and speaks the same KeePassXC-Browser protocol as the pipe
-//! (`browser::handle`): encrypted after `change-public-keys`, paired through `associate` with a
-//! confirmation in the app. Web pages can reach localhost too, so only browser-extension origins
+//! The extension connects straight to `ws://127.0.0.1:<port>` (no native messaging, no registry
+//! entry per browser) and speaks the protocol of `browser::handle`: encrypted after
+//! `change-public-keys`, paired through `associate` with a confirmation in the app. Web pages can reach localhost too, so only browser-extension origins
 //! get past the handshake (a page cannot set `Origin`), and the association dialog shows which
 //! extension asks.
 
@@ -82,7 +80,7 @@ async fn accept_loop(listener: TcpListener, host: Arc<dyn Host>, notes: broadcas
             }
         };
         let p = host.prefs();
-        if !(p.enabled && p.own_extension) {
+        if !p.enabled {
             continue; // switched off: close at once, like nobody listening
         }
         tokio::spawn(serve(conn, host.clone(), notes.subscribe()));
@@ -151,7 +149,7 @@ async fn serve(conn: TcpStream, host: Arc<dyn Host>, mut notes: broadcast::Recei
                 Some(Ok(Message::Text(t))) => {
                     let Ok(req) = serde_json::from_str::<Value>(t.as_str()) else { continue };
                     let p = host.prefs();
-                    if !(p.enabled && p.own_extension) {
+                    if !p.enabled {
                         break;
                     }
                     // keeps the extension's MV3 service worker alive; not part of the protocol
@@ -226,11 +224,8 @@ mod tests {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
         rt.block_on(async {
             let (vaults, _) = test_vault();
-            let host: Arc<dyn Host> = Arc::new(TestHost {
-                vaults,
-                prefs: BrowserPrefs { enabled: true, own_extension: true, ..Default::default() },
-                answer_access: true,
-            });
+            let host: Arc<dyn Host> =
+                Arc::new(TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: true });
             let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
             let port = listener.local_addr().unwrap().port();
             let notes = broadcast::channel(16).0;

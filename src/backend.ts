@@ -52,6 +52,8 @@ export interface ItemInput {
 }
 export interface ImportInput { path: string[]; item: ItemInput }
 export interface Health { vault: string; id: string; bits: number; weak: boolean; reused: number; ageDays: number; old: boolean; expired: boolean }
+export type BrowserConnection = { name: string; vaults: string[]; trusted: boolean };
+
 /** KeeAgent settings of an entry (same file KeePassXC uses) */
 export interface KeeAgent { allow: boolean; addAtOpen: boolean; removeAtClose: boolean; confirm: boolean; lifetime: number; attachment: string }
 /** KeeShare setting of a folder */
@@ -74,7 +76,6 @@ export type BrowserAsk =
   | { id: number; kind: 'associate'; origin?: string | null }
   | { id: number; kind: 'access'; host: string; entries: { vault: string; uuid: string; title: string; username: string }[] }
   | { id: number; kind: 'update'; title: string; username: string }
-  | { id: number; kind: 'delete'; title: string; username: string }
   | { id: number; kind: 'passkeyRegister'; rpId: string; username: string; existing: PasskeyEntry[] }
   | { id: number; kind: 'passkeyGet'; rpId: string; entries: PasskeyEntry[] }
   | { id: number; kind: 'fill'; what: 'card' | 'identity'; title: string; site: string };
@@ -174,16 +175,15 @@ export interface Backend {
   browserAnswer(id: number, answer: unknown): Promise<void>;
   /** removes all browser connections of the open vaults; how many */
   browserForget(): Promise<number>;
+  /** browsers connected to the open vaults, by the name given at pairing */
+  browserConnections(): Promise<BrowserConnection[]>;
+  browserRemoveConnection(name: string): Promise<void>;
   /** vault the browser extension talks to */
   browserSetActive(vault: string | null): Promise<void>;
   trayState(unlocked: boolean, tooltip: string): Promise<void>;
   /** write to the app log file (desktop) / console (browser) */
   log(level: 'info' | 'warn' | 'error', message: string): void;
   trash(vault: string, id: string): Promise<VaultData>;
-  /** installed browsers, as their settings keys (bChrome, bFirefox …) */
-  browsersDetected(): Promise<string[]>;
-  /** Store version: PowerShell lines the user runs to register the browser integration ('' = nothing to do) */
-  browserRegisterCommand(): Promise<string>;
   /** running as an MSIX package (Microsoft Store): the Store does the updates */
   packaged(): Promise<boolean>;
   /** only the pin changes */
@@ -261,13 +261,13 @@ const desktop: Backend = {
   autotypeEntry: (vault, id) => invoke('autotype_entry', { vault, id }),
   browserAnswer: (id, answer) => invoke('browser_answer', { id, answer }),
   browserForget: () => invoke('browser_forget'),
+  browserConnections: () => invoke('browser_connections'),
+  browserRemoveConnection: name => invoke('browser_remove_connection', { name }),
   browserSetActive: vault => invoke('browser_set_active', { vault }),
   trayState: (unlocked, tooltip) => invoke('tray_state', { unlocked, tooltip }),
   log: (level, message) => { invoke('ui_log', { level, message }).catch(() => {}); },
   on: (event, cb) => { const p = listen(event, e => cb(e.payload as never)); return () => { p.then(f => f()); }; },
   trash: (vault, id) => invoke('entry_trash', { vault, id }),
-  browsersDetected: () => invoke('browsers_detected'),
-  browserRegisterCommand: () => invoke('browser_register_command'),
   packaged: () => invoke('app_packaged'),
   setPinned: (vault, id, pinned) => invoke('entry_set_pinned', { vault, id, pinned }),
   restore: (vault, id) => invoke('entry_restore', { vault, id }),
@@ -471,11 +471,11 @@ const demo: Backend = {
   },
   browserAnswer: async () => {},
   browserForget: async () => 0,
+  browserConnections: async () => [{ name: 'chrome-laptop', vaults: ['demo'], trusted: false }],
+  browserRemoveConnection: async () => {},
   browserSetActive: async () => {},
   trayState: async () => {},
   log: (level, message) => console[level](message),
-  browsersDetected: async () => ['bChrome', 'bFirefox'],
-  browserRegisterCommand: async () => '',
   packaged: async () => false,
   async trash(vault, id) { const v = get(vault); item(v, id).trashed = true; return out(v); },
   async setPinned(vault, id, pinned) { const it = item(get(vault), id); it.tags = [...it.tags.filter(t => t !== 'pinned'), ...(pinned ? ['pinned'] : [])]; return out(get(vault)); },

@@ -10,7 +10,7 @@ Your vaults stay ordinary `.kdbx` files that KeePassXC, KeePass2 and KeePassDX o
 - Search with KeePassXC-style operators (`user:`, `url:`, `tag:`, `is:weak`, `-exclude`, …)
 - Eight color schemes plus your own, light / dark / OLED / follow the system; resizable columns
 - Auto-Type, quick-access window (Ctrl+Alt+K), command palette (Ctrl+K), tray
-- Browser extension: works with the KeePassXC-Browser extension, including passkeys
+- Own browser extension for Chrome, Edge and Firefox: logins, cards, addresses, codes, saving, passkeys
 - SSH agent (KeeAgent compatible), KeeShare, Windows Hello quick unlock, YubiKey challenge-response
 - Vaultwarden accounts as vaults, two-way sync between a `.kdbx` and an account
 - Import from Bitwarden, 1Password, Proton Pass and KeePassXC CSV
@@ -65,7 +65,6 @@ node src/model.check.ts
 node src/importers.check.ts
 node src/listGroups.check.ts
 cd src-tauri && cargo test --lib
-cargo test --lib browser_pipe_e2e -- --ignored   # browser protocol over a real pipe, tweetnacl client
 ```
 
 Own browser extension: `npm run extension` builds `extension/dist/chrome` and
@@ -74,10 +73,10 @@ source package for addons.mozilla.org, with the version from `package.json`. Sto
 privacy answers are in `extension/store/LISTING.md`; `node scripts/store-images.mjs` makes the
 store images.
 
-Browser integration: AnotherKeepass serves the same local socket as KeePassXC, so the
-KeePassXC-Browser extension works through an installed `keepassxc-proxy`. KeePassXC itself
-must not run at the same time. Without KeePassXC, enable "Update native messaging manifests"
-and the exe registers itself as proxy.
+Browser integration: the extension connects to the app over a local WebSocket
+(`127.0.0.1:47811–47813`), no native messaging and no registry entries. Switch it on under
+Settings > Browser and filling. The KeePassXC-Browser extension is not supported (up to 0.6 it
+worked through native messaging; the app removes its old manifests at start).
 
 KeePassXC compatibility in both directions (needs `keepassxc-cli`; CI runs it on Linux):
 
@@ -137,12 +136,12 @@ Priority order; these are real gaps.
 
 ### Optional (can follow after 1.0)
 
-- macOS: active window for Auto-Type, native messaging manifests, screen lock signals.
+- macOS: active window for Auto-Type, screen lock signals.
   For 1.0, "Windows only, Linux as preview" is enough if documented.
 - Secret Service on Linux for the "remember 2FA" token (without DPAPI it is not stored now).
 - The own browser extension (Manifest V3, `extension/`) fills logins, codes, cards and
   addresses, saves logins and handles passkeys. `npm run extension` builds the store packages
   (`extension/dist/*.zip`); still to do is the submission to the Chrome Web Store and
-  addons.mozilla.org. The KeePassXC extension keeps working.
-- Settings marked "planned" (custom browser path on Linux/macOS): implement or hide them.
+  addons.mozilla.org.
+- Settings marked "planned": implement or hide them.
 - The exe (NSIS) installer stays as it is.

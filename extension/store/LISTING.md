@@ -13,7 +13,7 @@ Images: `node scripts/store-images.mjs` → `extension/store/images/{en,de}/`.
 - Images: screenshots 1280×800 (`1-login` … `5-popup`), small promo tile 440×280; icon
   128×128 comes from the package.
 
-Style: short, plain sentences, like the listing of the KeePassXC-Browser. The permissions block
+Style: short, plain sentences, like the listing of a typical password-manager extension. The permissions block
 mirrors what the store shows on its own under "Permissions and data".
 
 ## English
@@ -116,7 +116,7 @@ All of it goes only between the browser and the app on the same computer, never 
 - License: GNU General Public License v3.0.
 
 **Notes to reviewer:**
-The extension needs the AnotherKeepass desktop app (https://github.com/johann-beinsen/AnotherKeepass/releases) to do anything. It connects only to ws://127.0.0.1:47811–47813, where the app listens when "Settings › Browser › Connect to the browser" is on. The protocol is the KeePassXC-Browser protocol (NaCl crypto_box via tweetnacl, unmodified from npm). The code is bundled by Vite but not minified. To try it: install the app, create a vault, switch on the browser connection, click the toolbar icon › Connect and confirm in the app.
+The extension needs the AnotherKeepass desktop app (https://github.com/johann-beinsen/AnotherKeepass/releases) to do anything. It connects only to ws://127.0.0.1:47811–47813, where the app listens when "Settings › Browser › Connect to the browser" is on. The messages are NaCl crypto_box (tweetnacl, unmodified from npm). The code is bundled by Vite but not minified. To try it: install the app, create a vault, switch on the browser connection, click the toolbar icon › Connect and confirm in the app.
 
 ## Microsoft Edge Add-ons
 

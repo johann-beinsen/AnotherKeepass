@@ -85,15 +85,8 @@ export const DEFAULTS = {
   hideNotesPreview: false,
   ddgFavicons: false,
 
-  // Browser integration (KeePassXC-Browser protocol)
+  // Browser extension
   browserEnabled: false,
-  bChrome: false,
-  bFirefox: false,
-  bChromium: false,
-  bEdge: false,
-  bBrave: false,
-  bVivaldi: false,
-  bTor: false,
   bUnlock: true,
   bMatchScheme: true,
   bBestMatch: false,
@@ -101,16 +94,14 @@ export const DEFAULTS = {
   bSearchAll: false,
   bNoAccessConfirm: false,
   bUpdateNoConfirm: false,
-  bSkipBasicAuth: false,
-  bKph: false,
   bLocalhostPasskeys: false,
-  bUpdateManifests: true,
-  bOwnExtension: true,
-  bCustomProxy: false,
-  bProxyPath: '',
-  bCustomBrowser: false,
-  bCustomType: 'firefox',
-  bCustomPath: '',
+  bFieldIcon: true,
+  bFieldList: true,
+  bOfferSave: true,
+  bOfferCards: true,
+  bAnimations: true,
+  bCopyTotp: false,
+  bAutoSubmit: false,
 
   // SSH agent
   sshEnabled: false,
@@ -137,10 +128,12 @@ export type Setting =
   | ({ key: PrefKey; type: 'number'; min: number; max: number; unit: 's' | 'ms' | 'min' | 'd' | '%' | ''; step?: number; presets?: number[]; never?: PrefKey | number } & Common)
   | ({ key: PrefKey; type: 'select'; options: string[] } & Common)
   | { key: 'sshStatus' | 'sshAuthSockCurrent' | 'skProviderCurrent' | 'ksFingerprint'; type: 'info'; value: string; platform?: Platform; advanced?: boolean }
+  | { key: 'browserConnections'; type: 'connections'; advanced?: boolean; dependsOn?: PrefKey }
   | { key: 'reset' | 'import' | 'export' | 'updateNow' | 'support' | 'legal' | 'browserForget' | 'layoutReset' | 'ksGenerate' | 'bwConnect' | 'vwConnect'; type: 'action'; planned?: boolean; wip?: boolean; advanced?: boolean; dependsOn?: PrefKey };
 
 export type Platform = 'windows' | 'linux-mac';
-export interface Group { id: string; items: Setting[] }
+/** `own`: a group of its own on the section's page, although its options depend on a switch above */
+export interface Group { id: string; items: Setting[]; own?: boolean }
 /** `tint`: color of the icon tile in the sidebar; `block`: starts a new block of the sidebar */
 export interface Section { id: string; icon: string; tint: string; block?: boolean; groups: Group[] }
 
@@ -257,24 +250,33 @@ export const SECTIONS: Section[] = [
         id: 'browserGeneral', items: [
           { key: 'browserEnabled', type: 'toggle' },
           { key: 'bUnlock', type: 'toggle', dependsOn: 'browserEnabled' },
-          { key: 'browserForget', type: 'action', dependsOn: 'browserEnabled', advanced: true },
+        ],
+      },
+      {
+        id: 'extensionPage', own: true, items: [
+          { key: 'bFieldIcon', type: 'toggle', dependsOn: 'browserEnabled' },
+          { key: 'bFieldList', type: 'toggle', dependsOn: 'browserEnabled' },
+          { key: 'bOfferSave', type: 'toggle', dependsOn: 'browserEnabled' },
+          { key: 'bOfferCards', type: 'toggle', dependsOn: 'browserEnabled' },
+          { key: 'bAnimations', type: 'toggle', dependsOn: 'browserEnabled' },
+        ],
+      },
+      {
+        id: 'extensionFill', own: true, items: [
+          { key: 'bCopyTotp', type: 'toggle', dependsOn: 'browserEnabled' },
+          { key: 'bAutoSubmit', type: 'toggle', dependsOn: 'browserEnabled' },
+        ],
+      },
+      {
+        id: 'connections', own: true, items: [
+          { key: 'browserConnections', type: 'connections', dependsOn: 'browserEnabled' },
+          { key: 'browserForget', type: 'action', dependsOn: 'browserEnabled' },
         ],
       },
       {
         id: 'shortcuts', items: [
           { key: 'quickShortcut', type: 'shortcut' },
           { key: 'atShortcut', type: 'shortcut' },
-        ],
-      },
-      {
-        id: 'browsers', items: [
-          { key: 'bChrome', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bFirefox', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bChromium', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bEdge', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bBrave', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bVivaldi', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bTor', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
         ],
       },
       {
@@ -287,15 +289,9 @@ export const SECTIONS: Section[] = [
       },
       {
         id: 'browserAdvanced', items: [
-          { key: 'bOwnExtension', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bNoAccessConfirm', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bUpdateNoConfirm', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bSkipBasicAuth', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bKph', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
           { key: 'bLocalhostPasskeys', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bUpdateManifests', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bCustomProxy', type: 'toggle', dependsOn: 'browserEnabled', advanced: true },
-          { key: 'bProxyPath', type: 'path', dependsOn: 'bCustomProxy', advanced: true },
         ],
       },
       {
@@ -308,13 +304,6 @@ export const SECTIONS: Section[] = [
           { key: 'atRemember', type: 'number', min: 0, max: 60, unit: 's', advanced: true },
           { key: 'atStartDelay', type: 'number', min: 100, max: 10000, step: 100, unit: 'ms', advanced: true },
           { key: 'atCharDelay', type: 'number', min: 0, max: 1000, unit: 'ms', advanced: true },
-        ],
-      },
-      {
-        id: 'browserCustom', items: [
-          { key: 'bCustomBrowser', type: 'toggle', dependsOn: 'browserEnabled', platform: 'linux-mac', planned: true },
-          { key: 'bCustomType', type: 'select', options: ['firefox', 'chromium'], dependsOn: 'bCustomBrowser', platform: 'linux-mac', planned: true },
-          { key: 'bCustomPath', type: 'path', dependsOn: 'bCustomBrowser', platform: 'linux-mac', planned: true },
         ],
       },
     ],

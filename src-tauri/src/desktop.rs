@@ -72,30 +72,24 @@ pub struct DesktopPrefs {
     pub auto_reload: bool,
     /// tray menu texts in the UI language: show, lock, quit
     pub tray_labels: [String; 3],
-    // browser integration (KeePassXC-Browser protocol)
+    // browser extension: the local WebSocket (browser_ws) is on; the b_* options shape what it hands out
     pub browser_enabled: bool,
-    pub b_chrome: bool,
-    pub b_firefox: bool,
-    pub b_chromium: bool,
-    pub b_edge: bool,
-    pub b_brave: bool,
-    pub b_vivaldi: bool,
-    pub b_tor: bool,
     pub b_unlock: bool,
     pub b_match_scheme: bool,
     pub b_best_match: bool,
     pub b_allow_expired: bool,
     pub b_search_all: bool,
     pub b_no_access_confirm: bool,
-    pub b_skip_basic_auth: bool,
     pub b_localhost_passkeys: bool,
     pub b_update_no_confirm: bool,
-    pub b_kph: bool,
-    pub b_update_manifests: bool,
-    /// AnotherKeepass's own extension over the local WebSocket (browser_ws)
-    pub b_own_extension: bool,
-    pub b_custom_proxy: bool,
-    pub b_proxy_path: String,
+    // what the extension does on web pages (browser::PageOptions)
+    pub b_field_icon: bool,
+    pub b_field_list: bool,
+    pub b_offer_save: bool,
+    pub b_offer_cards: bool,
+    pub b_animations: bool,
+    pub b_copy_totp: bool,
+    pub b_auto_submit: bool,
     pub backup_before_save: bool,
     pub backup_path: String,
     /// copies made for the browser extension: clear passwords after `clipboard_seconds`
@@ -135,27 +129,21 @@ impl Default for DesktopPrefs {
             auto_reload: true,
             tray_labels: ["Show".into(), "Lock all".into(), "Quit".into()],
             browser_enabled: false,
-            b_chrome: false,
-            b_firefox: false,
-            b_chromium: false,
-            b_edge: false,
-            b_brave: false,
-            b_vivaldi: false,
-            b_tor: false,
             b_unlock: true,
             b_match_scheme: true,
             b_best_match: false,
             b_allow_expired: false,
             b_search_all: false,
             b_no_access_confirm: false,
-            b_skip_basic_auth: false,
             b_localhost_passkeys: false,
             b_update_no_confirm: false,
-            b_kph: false,
-            b_update_manifests: true,
-            b_own_extension: true,
-            b_custom_proxy: false,
-            b_proxy_path: String::new(),
+            b_field_icon: true,
+            b_field_list: true,
+            b_offer_save: true,
+            b_offer_cards: true,
+            b_animations: true,
+            b_copy_totp: false,
+            b_auto_submit: false,
             backup_before_save: true,
             backup_path: "{DB_FILENAME}.old.kdbx".into(),
             clipboard_clear: true,
@@ -411,7 +399,7 @@ pub fn lock_all<R: Runtime>(app: &AppHandle<R>) {
     if let Ok(mut v) = app.state::<Vaults>().0.lock() {
         crate::vault::lock_vaults(&mut v);
     }
-    crate::browser_server::notify("database-locked");
+    crate::browser_host::notify("database-locked");
     let _ = app.emit("akp-locked", ());
 }
 
@@ -660,20 +648,13 @@ pub fn desktop_apply(app: AppHandle, prefs: DesktopPrefs) -> Result<Vec<String>,
         problems.push(format!("autostart:{e}"));
     }
     if prefs.browser_enabled
-        && let Err(e) = crate::browser_server::start(app.state::<std::sync::Arc<crate::browser_server::AppHost>>().inner().clone())
-    {
-        problems.push(e);
-    }
-    if prefs.browser_enabled
-        && prefs.b_own_extension
         && let Err(e) = crate::browser_ws::start(
-            app.state::<std::sync::Arc<crate::browser_server::AppHost>>().inner().clone(),
-            crate::browser_server::notes(),
+            app.state::<std::sync::Arc<crate::browser_host::AppHost>>().inner().clone(),
+            crate::browser_host::notes(),
         )
     {
         problems.push(e);
     }
-    problems.extend(crate::browser_server::sync_manifests(&prefs));
     // also retry after a failed registration at start, so the UI gets to see the problem
     let retry = SHORTCUT_FAILED.swap(false, std::sync::atomic::Ordering::Relaxed);
     if retry || old.at_shortcut != prefs.at_shortcut || old.quick_shortcut != prefs.quick_shortcut {

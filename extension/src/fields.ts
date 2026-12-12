@@ -216,6 +216,10 @@ export function siblings(el: Control, hits: Map<Control, Hit>, group: Group): [C
 // ---------------------------------------------------------------- filling
 
 /** Sets a value the way typing would: native setter, then input and change events. */
+let onFilled: ((el: Control) => void) | undefined;
+/** `cb` is told about each field that got a value (the content script lets it glow softly). */
+export const watchFilled = (cb: (el: Control) => void) => { onFilled = cb; };
+
 export function setValue(el: Control, value: string) {
   if (el instanceof HTMLSelectElement) {
     if (!value) return;
@@ -230,6 +234,7 @@ export function setValue(el: Control, value: string) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
   el.blur?.();
+  if (value) onFilled?.(el);
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');

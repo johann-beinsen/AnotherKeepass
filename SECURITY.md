@@ -37,14 +37,14 @@ the Store), so this is the version most people run.
   inject code, DLLs load only from the app folder and System32, crash reports contain no heap
   memory. The window can be hidden from screenshots and screen sharing. Set
   `AKP_NO_HARDENING=1` to turn the hardening off when troubleshooting.
-- **Browser and SSH agent** talk to the app through owner-only pipes. Each browser connection
+- **The SSH agent** talks to the app through an owner-only pipe. **Each browser connection**
   has to be approved once; the approval button stays disabled for a moment after the dialog
   appears, so that a click meant for another window cannot confirm it.
 - **The own browser extension** connects over a WebSocket on 127.0.0.1 (ports 47811–47813),
   which nothing on the network can reach. Only browser extensions get past the handshake (web
   pages always send their own origin); the dialog for the first connection shows which
-  extension asks. Messages are encrypted like the pipe's. Another program of the same user
-  could pretend to be an extension; it would still need your approval, as with the pipe.
+  extension asks. Messages are encrypted with per-session keys. Another program of the same user
+  could pretend to be an extension; it would still need your approval.
   "Allow all" in the access dialog lets one connection get every matching login without
   asking; Settings > Browser > "Disconnect all browsers" takes that back. In web pages the
   extension's list sits in a closed shadow root in the top layer, reacts only to real clicks
@@ -57,8 +57,8 @@ the Store), so this is the version most people run.
   only the popup can.
   Copying from the popup goes through the app: the copy stays out of the Windows clipboard
   history and passwords are cleared after the app's clipboard timeout.
-  Cards and addresses are given only to the own extension, never through the KeePassXC
-  pipe. Lists show no secrets (cards: last four digits); the full card or address needs a
+  Cards and addresses are given only to a connection that came from a browser extension.
+  Lists show no secrets (cards: last four digits); the full card or address needs a
   yes in the app unless the connection may read everything. For passkeys the extension
   takes the website's origin from the browser, never from the page.
 - **Account data** (Vaultwarden tokens) is encrypted with Windows DPAPI for your user.

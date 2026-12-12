@@ -173,16 +173,6 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
             </div>
           </>
         )}
-        {ask.kind === 'delete' && (
-          <>
-            <h3><Icon n="delete" />{t.brDeleteTitle}</h3>
-            <p className="dialog-body">{t.brDeleteBody}: <b>{ask.title || t.untitled}</b>{ask.username && <> ({ask.username})</>}</p>
-            <div className="row">
-              <button className="btn filled" autoFocus onClick={deny}>{t.cancel}</button>
-              <button className="btn text danger" disabled={!armed} onClick={() => onAnswer({ ok: true })}><Icon n="delete" />{t.remove}</button>
-            </div>
-          </>
-        )}
         {ask.kind === 'fill' && (
           <>
             <h3><Icon n={ask.what === 'card' ? 'credit_card' : 'badge'} />{ask.what === 'card' ? t.brFillCardTitle : t.brFillIdTitle}</h3>

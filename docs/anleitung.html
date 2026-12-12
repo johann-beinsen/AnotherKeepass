@@ -139,14 +139,13 @@
 
       <section id="browser">
         <h2>Browser verbinden</h2>
-        <p>AnotherKeepass stellt dieselbe lokale Verbindung bereit wie KeePassXC. Deshalb funktioniert die Erweiterung <strong>KeePassXC-Browser</strong>, inklusive Passkeys.</p>
+        <p>Die AnotherKeepass-Erweiterung für Chrome, Edge und Firefox füllt Logins, Karten, Adressen und Codes aus, speichert neue Logins und liefert Passkeys. Sie spricht nur mit der App auf deinem Computer, über einen lokalen Port, und braucht keine Einträge in der Registry.</p>
         <ol>
-          <li>Installiere KeePassXC-Browser in deinem Browser.</li>
-          <li>Aktiviere in AnotherKeepass unter Einstellungen <strong>Browserintegration aktivieren</strong> und hake deine Browser an.</li>
-          <li>Ist KeePassXC <em>nicht</em> installiert, schalte zusätzlich <strong>Native-Messaging-Manifeste beim Start aktualisieren</strong> ein. Dann meldet sich AnotherKeepass selbst als Proxy an. Ist KeePassXC installiert, läuft die Verbindung über dessen <code>keepassxc-proxy</code>.</li>
-          <li>Verbinde die Erweiterung und bestätige die Anfrage in AnotherKeepass.</li>
+          <li>Installiere die Erweiterung in deinem Browser (Chrome Web Store, Edge Add-ons oder Firefox Add-ons).</li>
+          <li>Schalte in AnotherKeepass unter Einstellungen → Browser und Ausfüllen <strong>Mit dem Browser verbinden</strong> ein.</li>
+          <li>Klicke in der Erweiterung auf <strong>Verbinden</strong> und bestätige die Anfrage in AnotherKeepass. Jeder Browser braucht diese Bestätigung einmal.</li>
         </ol>
-        <div class="note warn"><p>KeePassXC darf nicht gleichzeitig laufen – beide benutzen dieselbe Verbindung.</p></div>
+        <div class="note"><p>Die Erweiterung <strong>KeePassXC-Browser</strong> wird nicht mehr unterstützt. Ihre Einträge in der Registry bzw. in den Browser-Ordnern entfernt AnotherKeepass beim nächsten Start selbst und stellt die von KeePassXC wieder her.</p></div>
       </section>
 
       <section id="umziehen">
@@ -240,7 +239,7 @@ npx tauri build --bundles appimage   # Linux</code></pre>
         <h3>Das Fenster bleibt weiß</h3>
         <p>Stürzt die Anzeige ab (etwa nach Standby oder einem Grafiktreiber-Update), lädt die App die Seite neu oder baut das Fenster neu auf und sperrt dabei die offenen Tresore. Bleibt das Fenster trotzdem weiß, beende die App über Rechtsklick auf das Tray-Symbol → <strong>Beenden</strong> und melde den Fehler mit der Log-Datei.</p>
         <h3>Der Browser findet keine Einträge</h3>
-        <p>Prüfe, ob KeePassXC noch läuft – dann beenden. Ohne installiertes KeePassXC muss <strong>Native-Messaging-Manifeste beim Start aktualisieren</strong> eingeschaltet sein.</p>
+        <p>Prüfe, ob AnotherKeepass läuft und unter Einstellungen → Browser und Ausfüllen <strong>Mit dem Browser verbinden</strong> eingeschaltet ist. Das Popup der Erweiterung zeigt, ob die App erreichbar ist.</p>
         <h3>Die Liste der Tresore ist leer</h3>
         <p>Öffne deine <code>.kdbx</code>-Dateien einmal über die Dateiauswahl. Die Dateien selbst sind davon nicht betroffen.</p>
         <h3>Log-Datei</h3>

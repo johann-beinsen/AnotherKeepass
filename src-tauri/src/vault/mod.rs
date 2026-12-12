@@ -64,13 +64,6 @@ impl OpenVault {
     pub fn listing(&self, id: &str) -> VaultDto {
         dto(id, self)
     }
-    pub fn trash_entry(&mut self, id: EntryId) -> R<()> {
-        let bin = ensure_recycle_bin(&mut self.db);
-        let mut e = self.db.entry_mut(id).ok_or("not_found")?;
-        e.move_to(bin).map_err(|_| "not_found")?;
-        e.times.location_changed = Some(Times::now());
-        Ok(())
-    }
     #[cfg(test)]
     pub fn new_for_test(path: PathBuf, db: Database) -> Self {
         Self { path, db, key: make_key(Some("pw"), None, None).unwrap(), remote: None }

@@ -6,7 +6,7 @@ import { settingsStrings, type SettingsStrings } from './i18n-settings';
 import { LANGS, type Strings } from './i18n';
 
 import { Icon } from './Icon';
-import { backend } from './backend';
+import { type BrowserConnection, backend } from './backend';
 import { openExternal } from './open';
 import { SCHEMES, colorsOf, contrast, prefersDark, resolveTheme, type Colors, type Mode } from './schemes';
 import { type UpdateState } from './useUpdates';
@@ -47,19 +47,6 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     .filter(sec => sec.groups.length), [packaged]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = sections.find(s => s.id === section) ?? sections[0];
 
-  // Store version: Windows keeps the package from writing the browsers' registry entries, so the
-  // user runs PowerShell lines once. Asked again shortly after a change (the app applies it first).
-  const [regCmd, setRegCmd] = useState('');
-  const regShown = packaged && current.id === 'browser';
-  const loadRegCmd = () => backend.browserRegisterCommand().then(c => { setRegCmd(c); return c; });
-  const regKey = [prefs.browserEnabled, prefs.bUpdateManifests, prefs.bChrome, prefs.bChromium, prefs.bEdge, prefs.bBrave,
-    prefs.bVivaldi, prefs.bFirefox, prefs.bTor, prefs.bCustomProxy, prefs.bProxyPath].join();
-  useEffect(() => {
-    if (!regShown) return;
-    const id = setTimeout(() => { loadRegCmd().catch(() => setRegCmd('')); }, 400);
-    return () => clearTimeout(id);
-  }, [regShown, regKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // search over labels, explanations and group names in all sections
   const q = query.trim().toLowerCase();
   const results = useMemo(() => !q ? [] : sections.flatMap(sec => sec.groups.map(g => ({
@@ -69,16 +56,10 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
 
   const ykFound = !!yubikey && !!q && [t.yubikey, t.ykIntro].some(x => x.toLowerCase().includes(q));
   const [confirmHello, setConfirmHello] = useState(false);
+  const [forgot, setForgot] = useState(0); // "disconnect all" empties the list of connections
   const set = (key: PrefKey, value: Prefs[PrefKey]) => {
     // Windows Hello replaces the master passwords: only after an explicit OK
     if (key === 'helloUnlock' && value === true && !prefs.helloUnlock) { setConfirmHello(true); return; }
-    // connecting the browser sets up the installed ones (the single list is under Advanced)
-    if (key === 'browserEnabled' && value === true) {
-      backend.browsersDetected()
-        .then(found => onChange({ ...prefs, browserEnabled: true, ...Object.fromEntries(found.map(k => [k, true])) }))
-        .catch(() => onChange({ ...prefs, browserEnabled: true }));
-      return;
-    }
     onChange({ ...prefs, [key]: value });
   };
   const patch = (p: Partial<Prefs>) => onChange({ ...prefs, ...p });
@@ -90,7 +71,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
 
   // a setting is active only if its whole dependsOn chain is switched on
   // visible sub-options of a switch (advanced ones stay under Advanced)
-  const childrenOf = (key: string) => SECTIONS.flatMap(x => x.groups.flatMap(g => g.items))
+  const childrenOf = (key: string) => SECTIONS.flatMap(x => x.groups.filter(g => !g.own).flatMap(g => g.items))
     .filter(i => visible(i) && !i.advanced && 'dependsOn' in i && i.dependsOn === key);
   const isChild = (i: Setting) => {
     const dep = 'dependsOn' in i ? i.dependsOn : undefined;
@@ -122,8 +103,8 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     try {
       const raw = JSON.parse(await file.text());
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
-      // paths that end up in the browser manifest, backups or the SSH agent are not taken from a file
-      onChange({ ...mergePrefs(raw), bCustomProxy: prefs.bCustomProxy, bProxyPath: prefs.bProxyPath, backupPath: prefs.backupPath, sshAuthSock: prefs.sshAuthSock });
+      // paths that end up in backups or the SSH agent are not taken from a file
+      onChange({ ...mergePrefs(raw), backupPath: prefs.backupPath, sshAuthSock: prefs.sshAuthSock });
       onSnack(ts.ui.imported);
     } catch {
       onSnack(ts.ui.importError, true);
@@ -135,7 +116,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     else if (key === 'reset') setConfirmReset(true);
     else if (key === 'layoutReset') { onChange({ ...prefs, drawerWidth: DEFAULTS.drawerWidth, listWidth: DEFAULTS.listWidth }); onSnack(ts.ui.layoutDone); }
     else if (key === 'browserForget') backend.browserForget()
-      .then(n => onSnack(ts.ui.browserForgotten.replace('{n}', String(n)))).catch(() => onSnack(ts.ui.browserForgotten.replace('{n}', '0'), true));
+      .then(n => { setForgot(x => x + 1); onSnack(ts.ui.browserForgotten.replace('{n}', String(n))); }).catch(() => onSnack(ts.ui.browserForgotten.replace('{n}', '0'), true));
     else if (key === 'support') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? '' : 'en/'}#support`);
     else if (key === 'legal') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? 'datenschutz.html#haftung' : 'en/privacy.html#liability'}`);
     else if (key === 'updateNow' && update) onInstallUpdate();
@@ -175,7 +156,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
               <section className="set-group" key={sec.id + g.id}>
                 <span className="label">{ts.sections[sec.id as keyof SettingsStrings['sections']]} · {ts.groups[g.id as keyof SettingsStrings['groups']]}</span>
                 <div className="set-card">
-                  {items.map(s => <Row key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh}
+                  {items.map(s => <Row refresh={forgot} key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh}
                     button={s.key === 'updateNow' && update ? (update.installable ? t.updateInstall : t.updateOpenPage) : undefined} />)}
                 </div>
               </section>
@@ -198,30 +179,15 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
                     {items.map(s => childrenOf(s.key).length > 0
                       ? <SubRow key={s.key} label={ts.labels[s.key as keyof SettingsStrings['labels']]}
                         summary={summary(s.key as PrefKey)} open={openSubs.includes(s.key)} onToggle={() => toggleSub(s.key)}>
-                        {[s, ...childrenOf(s.key)].map(c => <Row key={c.key} s={c} ts={ts} prefs={prefs} disabled={!enabled(c)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} quiet flat />)}
+                        {[s, ...childrenOf(s.key)].map(c => <Row refresh={forgot} key={c.key} s={c} ts={ts} prefs={prefs} disabled={!enabled(c)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} quiet flat />)}
                       </SubRow>
-                      : <Row key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} quiet
+                      : <Row refresh={forgot} key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} quiet={!g.own} flat={g.own}
                         button={s.key === 'updateNow' && update ? (update.installable ? t.updateInstall : t.updateOpenPage) : undefined} />)}
                   </div>
                 </section>
               );
             })}
             {current.id === 'security' && yubikey && <YubiKeySettings t={t} vaults={yubikey.vaults} onChanged={yubikey.onChanged} />}
-            {regShown && regCmd && (
-              <section className="set-group">
-                <span className="label">{ts.ui.storeRegTitle}</span>
-                <div className="set-card store-reg">
-                  <p className="set-hint">{ts.ui.storeRegBody}</p>
-                  <pre className="set-info">{regCmd}</pre>
-                  <div className="row">
-                    <button className="btn text" onClick={() => loadRegCmd()
-                      .then(c => { if (!c) onSnack(ts.ui.storeRegDone); }).catch(() => {})}><Icon n="refresh" />{ts.ui.storeRegCheck}</button>
-                    <button className="btn tonal" onClick={() => navigator.clipboard.writeText(regCmd + '\n')
-                      .then(() => onSnack(ts.ui.storeRegCopied)).catch(() => {})}><Icon n="content_copy" />{ts.ui.storeRegCopy}</button>
-                  </div>
-                </div>
-              </section>
-            )}
             {current.groups.some(g => g.items.some(i => i.advanced)) && (
               <section className="set-group set-adv">
                 <button className="set-adv-toggle" aria-expanded={advOpen === current.id}
@@ -234,7 +200,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
                     <div className="set-adv-group" key={g.id}>
                       <span className="label">{ts.groups[g.id as keyof SettingsStrings['groups']]}</span>
                       <div className="set-card">
-                        {items.map(s => <Row key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} />)}
+                        {items.map(s => <Row refresh={forgot} key={s.key} s={s} ts={ts} prefs={prefs} disabled={!enabled(s)} set={set} patch={patch} onAction={runAction} t={t} ssh={ssh} />)}
                       </div>
                     </div>
                   );
@@ -282,7 +248,8 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
   );
 }
 
-function Row({ s, ts, prefs, disabled, set, patch, onAction, t, ssh, button, quiet, flat }: {
+function Row({ refresh, s, ts, prefs, disabled, set, patch, onAction, t, ssh, button, quiet, flat }: {
+  refresh: number;
   s: Setting; ts: SettingsStrings; prefs: Prefs; disabled: boolean; t: Strings; ssh: { path: string; reachable: boolean } | null;
   patch: (p: Partial<Prefs>) => void;
   /** no explanation in the row */
@@ -306,6 +273,8 @@ function Row({ s, ts, prefs, disabled, set, patch, onAction, t, ssh, button, qui
       </div>
     );
   }
+
+  if (s.type === 'connections') return <Connections key={refresh} ts={ts} t={t} disabled={disabled} />;
 
   if (s.type === 'action') {
     return (
@@ -585,6 +554,30 @@ function SubRow({ label, summary, open, onToggle, children }: {
         <Icon n="chevron_right" />
       </button>
       {open && <div className="set-sub-body">{children}</div>}
+    </div>
+  );
+}
+
+/** The browsers connected to the open vaults, each with its own "disconnect". */
+function Connections({ ts, t, disabled }: { ts: SettingsStrings; t: Strings; disabled: boolean }) {
+  const [list, setList] = useState<BrowserConnection[]>([]);
+  const load = () => { backend.browserConnections().then(setList).catch(() => setList([])); };
+  useEffect(load, []);
+  return (
+    <div className={'set-row set-wide' + (disabled ? ' off' : '')}>
+      <div className="set-text">
+        <span className="set-label">{ts.labels.browserConnections}</span>
+        <span className="set-hint">{ts.hints.browserConnections}</span>
+      </div>
+      {list.length === 0 && <span className="set-hint">{ts.ui.noConnections}</span>}
+      {list.map(c => (
+        <div className="set-conn" key={c.name}>
+          <Icon n="extension" />
+          <span className="set-conn-name">{c.name}{c.trusted && <small>{ts.ui.allowsAll}</small>}</span>
+          <button className="btn text" disabled={disabled} aria-label={`${t.remove}: ${c.name}`}
+            onClick={() => backend.browserRemoveConnection(c.name).then(load)}>{t.remove}</button>
+        </div>
+      ))}
     </div>
   );
 }

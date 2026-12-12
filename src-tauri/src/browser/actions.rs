@@ -1,4 +1,4 @@
-//! Protocol actions: associate, logins (URL matching after KeePassXC), save login, TOTP, groups, delete.
+//! Protocol actions: associate, logins (URL matching after KeePassXC), save login, TOTP.
 
 use super::*;
 
@@ -128,24 +128,19 @@ pub(super) fn set_permission(e: &mut Entry, host: &str, allow: bool) {
     e.custom_data.insert(ENTRY_SETTINGS.into(), cd_item(s.to_string()));
 }
 
-pub(super) fn entry_json(e: &Entry, group: &str, kph: bool, expired: bool) -> Value {
+pub(super) fn entry_json(e: &Entry, group: &str, expired: bool) -> Value {
     let mut o = json!({
         "login": e.get_username().unwrap_or_default(),
         "name": e.get_title().unwrap_or_default(),
         "password": e.get_password().unwrap_or_default(),
         "uuid": uuid_hex(e.id().uuid()),
         "group": group,
-        "skipAutoSubmit": if cd_string(e.custom_data.get("BrowserSkipAutoSubmit")).as_deref() == Some("true") { "true" } else { "false" },
     });
     if let Ok(code) = crate::vault::totp_code(e, fields::OTP) {
         o["totp"] = json!(code);
     }
     if expired {
         o["expired"] = json!("true");
-    }
-    if kph {
-        let sf: Vec<Value> = e.fields.iter().filter(|(k, _)| k.starts_with("KPH: ")).map(|(k, v)| json!({ k.clone(): v.get() })).collect();
-        o["stringFields"] = json!(sf);
     }
     o
 }
@@ -157,7 +152,6 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
     let page = p["url"].as_str().and_then(site).ok_or(E_NO_URL)?;
     let form = p["submitUrl"].as_str().and_then(site);
     let prefs = host.prefs();
-    let basic_auth_ok = prefs.skip_basic_auth && p["httpAuth"].as_bool().unwrap_or(false);
     let keys = keys_of(p);
     let mut vault_ids = associated_vaults(host, &keys);
     if !prefs.search_all {
@@ -203,7 +197,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
                 let st = entry_settings(&e);
                 let perm = if host_in(&st, "Deny", &page.host) {
                     Some(false)
-                } else if host_in(&st, "Allow", &page.host) || trust_all || prefs.no_access_confirm || basic_auth_ok {
+                } else if host_in(&st, "Allow", &page.host) || trust_all || prefs.no_access_confirm {
                     Some(true)
                 } else {
                     None
@@ -284,7 +278,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
             let db = map.get(vid)?.db();
             let e = db.entry(*id)?;
             let expired = e.times.expires == Some(true) && e.times.expiry < now;
-            Some(entry_json(&e, &e.parent().name, prefs.kph, expired))
+            Some(entry_json(&e, &e.parent().name, expired))
         })
         .collect();
     let hash = active_hash_locked(&map, host);
@@ -307,8 +301,7 @@ pub(super) fn generate_password() -> Map<String, Value> {
             pw.push(SET[b[0] as usize % SET.len()] as char);
         }
     }
-    // 2.7 reads "password"; older extensions read entries[0].password
-    params(&[("password", json!(pw.clone())), ("entries", json!([{ "login": 20 * 6, "password": pw }]))])
+    params(&[("password", json!(pw))])
 }
 
 pub(super) fn default_group(db: &mut Database) -> GroupId {
@@ -374,12 +367,7 @@ pub(super) fn set_login(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
         let mut map = host.vaults().0.lock().map_err(|_| E_CANCELLED_OR_DENIED)?;
         let v = map.get_mut(&vid).ok_or(E_DB_NOT_OPENED)?;
         let db = v.db_mut();
-        let group = p["groupUuid"]
-            .as_str()
-            .and_then(parse_uuid_hex)
-            .map(GroupId::from_uuid)
-            .filter(|g| db.group(*g).is_some())
-            .unwrap_or_else(|| default_group(db));
+        let group = default_group(db);
         let title = site(&url).map(|s| s.host).unwrap_or_else(|| url.clone());
         {
             let mut g = db.group_mut(group).ok_or(E_CANCELLED_OR_DENIED)?;
@@ -408,83 +396,4 @@ pub(super) fn get_totp(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRes
     let map = host.vaults().0.lock().map_err(|_| E_NO_VALID_UUID)?;
     let e = map.iter().filter(|(k, _)| allowed.contains(*k)).find_map(|(_, v)| v.db().entry(EntryId::from(uuid))).ok_or(E_NO_VALID_UUID)?;
     Ok(params(&[("totp", json!(crate::vault::totp_code(&e, fields::OTP).unwrap_or_default()))]))
-}
-
-pub(super) fn group_tree(db: &Database, id: GroupId, bin: Option<GroupId>) -> Value {
-    let g = db.group(id).expect("group exists");
-    let children: Vec<Value> = g.group_ids().filter(|c| Some(*c) != bin).map(|c| group_tree(db, c, bin)).collect();
-    json!({ "name": g.name, "uuid": uuid_hex(id.uuid()), "children": children })
-}
-
-pub(super) fn database_groups(host: &dyn Host, s: &mut Session) -> ActionResult {
-    if !s.associated {
-        return Err(E_ASSOCIATION_FAILED);
-    }
-    let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
-    if !s.vaults.contains(&vid) {
-        return Err(E_ASSOCIATION_FAILED);
-    }
-    let map = host.vaults().0.lock().map_err(|_| E_NO_GROUPS)?;
-    let db = map.get(&vid).ok_or(E_NO_GROUPS)?.db();
-    let tree = group_tree(db, db.root().id(), db.recycle_bin().map(|g| g.id()));
-    Ok(params(&[("defaultGroup", json!("")), ("defaultGroupAlwaysAllow", json!(false)), ("groups", json!({ "groups": [tree] }))]))
-}
-
-pub(super) fn create_group(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
-    if !s.associated {
-        return Err(E_ASSOCIATION_FAILED);
-    }
-    let path = p["groupName"].as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or(E_CANNOT_CREATE_GROUP)?;
-    let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
-    if !s.vaults.contains(&vid) {
-        return Err(E_ASSOCIATION_FAILED);
-    }
-    let mut map = host.vaults().0.lock().map_err(|_| E_CANNOT_CREATE_GROUP)?;
-    let v = map.get_mut(&vid).ok_or(E_CANNOT_CREATE_GROUP)?;
-    let db = v.db_mut();
-    // "A/B/C": reuse existing levels, create the missing ones
-    let mut cur = db.root().id();
-    let mut last = String::new();
-    for name in path.split('/').filter(|n| !n.is_empty()) {
-        let found = db.group(cur).and_then(|g| g.groups().find(|c| c.name == name).map(|c| c.id()));
-        cur = match found {
-            Some(id) => id,
-            None => {
-                let mut g = db.group_mut(cur).ok_or(E_CANNOT_CREATE_GROUP)?;
-                let mut n = g.add_group();
-                n.name = name.into();
-                n.id()
-            }
-        };
-        last = name.into();
-    }
-    save_and_notify(host, &vid, v)?;
-    Ok(params(&[("name", json!(last)), ("uuid", json!(uuid_hex(cur.uuid())))]))
-}
-
-pub(super) fn delete_entry(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
-    if !s.associated {
-        return Err(E_ASSOCIATION_FAILED);
-    }
-    let uuid = p["uuid"].as_str().and_then(parse_uuid_hex).ok_or(E_NO_VALID_UUID)?;
-    let allowed = allowed_vaults(host, s, p);
-    let (title, username) = {
-        let map = host.vaults().0.lock().map_err(|_| E_NO_VALID_UUID)?;
-        let e =
-            map.iter().filter(|(k, _)| allowed.contains(*k)).find_map(|(_, v)| v.db().entry(EntryId::from(uuid))).ok_or(E_NO_VALID_UUID)?;
-        (e.get_title().unwrap_or_default().to_string(), e.get_username().unwrap_or_default().to_string())
-    };
-    // deleting from a web page always needs a yes
-    host.ask(Ask::Delete { title, username }).filter(|a| a["ok"].as_bool() == Some(true)).ok_or(E_CANCELLED_OR_DENIED)?;
-    let mut map = host.vaults().0.lock().map_err(|_| E_NO_VALID_UUID)?;
-    let vid = map
-        .iter()
-        .filter(|(k, _)| allowed.contains(*k))
-        .find(|(_, v)| v.db().entry(EntryId::from(uuid)).is_some())
-        .map(|(k, _)| k.clone())
-        .ok_or(E_NO_VALID_UUID)?;
-    let v = map.get_mut(&vid).ok_or(E_NO_VALID_UUID)?;
-    v.trash_entry(EntryId::from(uuid)).map_err(|_| E_NO_VALID_UUID)?;
-    save_and_notify(host, &vid, v)?;
-    Ok(params(&[("success", json!("true"))]))
 }

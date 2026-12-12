@@ -38,7 +38,7 @@ eq(mergePrefs({ customDarkBg: 'red; x: url(evil)' }).customDarkBg, DEFAULTS.cust
 const old = mergePrefs({ autoLock: true, autoLockSeconds: 240, clipboardClear: false, clipboardSeconds: 45 });
 eq([old.autoLock, old.autoLockSeconds, old.clipboardClear, old.clipboardSeconds], [true, 240, false, 45], 'old timing values kept');
 const shown = SECTIONS.flatMap(s => s.groups.flatMap(g => g.items)).filter(i => !i.advanced && !('planned' in i && i.planned));
-eq(shown.length <= 32, true, `at most ~30 options without Advanced (${shown.length})`);
+eq(shown.length <= 45, true, `at most ~45 options without Advanced (${shown.length})`); // ten of them: the browser extension
 eq(SECTIONS.length, 6, 'six sections');
 
 console.log('settings ok');

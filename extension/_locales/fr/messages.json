@@ -12,7 +12,7 @@
     "message": "Connexion à AnotherKeepass…"
   },
   "offline": {
-    "message": "AnotherKeepass est injoignable. Lancez l’app et vérifiez que Paramètres > Navigateur et saisie > Avancé > « Autoriser l’extension AnotherKeepass » est activé."
+    "message": "AnotherKeepass est injoignable. Lancez l’app et vérifiez que Paramètres > Navigateur et saisie > « Connecter au navigateur » est activé."
   },
   "retry": {
     "message": "Réessayer"
@@ -106,6 +106,9 @@
   },
   "saveFailed": {
     "message": "Non enregistré"
+  },
+  "siteOn": {
+    "message": "Active sur ce site"
   },
   "passkeys": {
     "message": "Clés d’accès d’AnotherKeepass"

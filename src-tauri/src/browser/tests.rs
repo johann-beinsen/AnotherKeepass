@@ -24,7 +24,7 @@ impl Host for TestHost {
                 json!({
                 "allow": entries.iter().map(|e| e["uuid"].clone()).collect::<Vec<_>>(), "remember": true })
             }),
-            Ask::Update { .. } | Ask::Delete { .. } => Some(json!({ "ok": true })),
+            Ask::Update { .. } => Some(json!({ "ok": true })),
             Ask::PasskeyRegister { .. } => Some(json!({ "ok": true })),
             Ask::PasskeyGet { entries, .. } => entries.first().map(|e| json!({ "uuid": e["uuid"] })),
             Ask::Fill { .. } => self.answer_access.then(|| json!({ "ok": true })),
@@ -35,10 +35,9 @@ impl Host for TestHost {
         self.vaults.0.lock().unwrap().clear();
     }
     fn show_window(&self) {}
-    fn autotype_search(&self, _search: &str) {}
 }
 
-/// Client side of the protocol, like keepassxc-browser does it with tweetnacl.
+/// Client side of the protocol, like the extension does it with tweetnacl.
 struct Client {
     secret: SecretKey,
     host_pk: Option<PublicKey>,
@@ -131,17 +130,13 @@ fn full_protocol_flow() {
     let hash = c.call(&host, &mut s, "get-databasehash", json!({ "action": "get-databasehash" }));
     assert_eq!(hash["hash"].as_str().unwrap().len(), 64);
 
-    // anything but the key exchange must be encrypted, and auto-type needs an association
+    // anything but the key exchange must be encrypted, and locking needs an association
     let plain = handle(
         &host,
         &mut s,
-        &json!({ "action": "request-autotype", "search": "github.com", "nonce": B64.encode(SalsaBox::generate_nonce(&mut OsRng)) }),
+        &json!({ "action": "get-logins", "url": "https://github.com", "nonce": B64.encode(SalsaBox::generate_nonce(&mut OsRng)) }),
     );
     assert_eq!(plain["errorCode"], "4");
-    assert_eq!(
-        c.call(&host, &mut s, "request-autotype", json!({ "action": "request-autotype", "search": "github.com" }))["errorCode"],
-        "8"
-    );
     assert_eq!(c.call(&host, &mut s, "lock-database", json!({ "action": "lock-database" }))["errorCode"], "8");
 
     // logins need an association first
@@ -204,10 +199,10 @@ fn full_protocol_flow() {
     let pw = c.call(&host, &mut s2, "generate-password", json!({ "action": "generate-password" }));
     assert_eq!(pw["password"].as_str().unwrap().len(), 20);
 
-    let groups = c.call(&host, &mut s2, "create-new-group", json!({ "action": "create-new-group", "groupName": "Web/Shops" }));
-    assert_eq!(groups["name"], "Shops");
-    let tree = c.call(&host, &mut s2, "get-database-groups", json!({ "action": "get-database-groups" }));
-    assert!(tree["groups"]["groups"][0]["children"].as_array().unwrap().iter().any(|g| g["name"] == "Web"));
+    // the actions that only existed for the KeePassXC-Browser extension are gone
+    for gone in ["create-new-group", "get-database-groups", "request-autotype", "delete-entry"] {
+        assert_eq!(c.call(&host, &mut s2, gone, json!({ "action": gone }))["errorCode"], "12", "{gone}");
+    }
 
     assert_eq!(c.call(&host, &mut s2, "passkeys-get", json!({ "action": "passkeys-get" }))["errorCode"], "24");
 
@@ -286,7 +281,6 @@ impl Host for TrustHost {
     fn vault_changed(&self, _dto: VaultDto) {}
     fn lock_all(&self) {}
     fn show_window(&self) {}
-    fn autotype_search(&self, _search: &str) {}
 }
 
 #[test]
@@ -321,6 +315,33 @@ fn trust_all_connection_then_forget() {
         assert!(!cd.keys().any(|k| k.starts_with(ASSOC_PREFIX) || k.starts_with(TRUST_PREFIX)));
     }
     assert_eq!(c.call(&host2, &mut s, "test-associate", json!({ "id": "test-browser", "key": id_key }))["errorCode"], "8");
+}
+
+/// The app's switches for the extension, and the list of connections in the settings.
+#[test]
+fn page_options_and_connections() {
+    let (vaults, vid) = test_vault();
+    let prefs = BrowserPrefs { enabled: true, page: PageOptions { icon: true, submit: true, ..Default::default() }, ..Default::default() };
+    let host = TestHost { vaults, prefs, answer_access: true };
+    let mut s = Session::default();
+    let mut c = Client { secret: SecretKey::generate(&mut OsRng), host_pk: None };
+    let client_pk = B64.encode(c.secret.public_key().as_bytes());
+    let n = SalsaBox::generate_nonce(&mut OsRng);
+    let r = handle(&host, &mut s, &json!({ "action": "change-public-keys", "publicKey": client_pk, "nonce": B64.encode(n) }));
+    c.host_pk = Some(PublicKey::from_slice(&B64.decode(r["publicKey"].as_str().unwrap()).unwrap()).unwrap());
+
+    let id_key = B64.encode(SecretKey::generate(&mut OsRng).public_key().as_bytes());
+    assert_eq!(c.call(&host, &mut s, "associate", json!({ "key": client_pk, "idKey": id_key }))["success"], "true");
+    assert_eq!(connections(&host), vec![Connection { name: "test-browser".into(), vaults: vec![vid.clone()], trusted: false }]);
+    remove_connection(&host, "test-browser");
+    assert!(connections(&host).is_empty());
+
+    // no association needed, and also with every vault locked
+    host.lock_all();
+    let options = c.call(&host, &mut s, "akp-settings", json!({}))["options"].clone();
+    assert_eq!(options["icon"], true);
+    assert_eq!(options["submit"], true);
+    assert_eq!(options["autoList"], false);
 }
 
 /// Vault with a card, an old-style identity and a login; an associated own-extension session.
@@ -359,7 +380,7 @@ fn items_setup(answer: bool) -> (TestHost, Session, Client, Value, String) {
 #[test]
 fn cards_and_identities_for_the_own_extension() {
     let (host, mut s, mut c, keys, _) = items_setup(true);
-    // the KeePassXC pipe (no origin) does not get them
+    // a session without a known extension origin does not get them
     assert_eq!(c.call(&host, &mut s, "akp-get-cards", json!({ "keys": keys }))["errorCode"], "12");
     s.origin = Some("moz-extension://x".into());
 
@@ -439,7 +460,6 @@ impl Host for CopyHost {
     fn vault_changed(&self, _dto: VaultDto) {}
     fn lock_all(&self) {}
     fn show_window(&self) {}
-    fn autotype_search(&self, _search: &str) {}
     fn copy_to_clipboard(&self, text: String, secret: bool) -> bool {
         self.copied.lock().unwrap().push((text, secret));
         true
@@ -450,7 +470,7 @@ impl Host for CopyHost {
 fn copy_through_the_app_only_for_the_own_extension() {
     let (inner, mut s, mut c, keys, _) = items_setup(true);
     let host = CopyHost { inner, copied: Default::default() };
-    // the KeePassXC pipe (no origin) may not use it
+    // a session without a known extension origin may not use it
     assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "s3cret", "keys": keys }))["errorCode"], "12");
     s.origin = Some("chrome-extension://x".into());
     assert_eq!(c.call(&host, &mut s, "akp-copy", json!({ "text": "", "keys": keys }))["errorCode"], "12", "nothing to copy");

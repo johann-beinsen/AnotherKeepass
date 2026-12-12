@@ -17,12 +17,6 @@ cargo audit
 CI (`.github/workflows/check.yml`) runs the same commands on Windows, and clippy and the tests
 on Linux too. A red check means no merge.
 
-Browser integration end to end (real named pipe, needs Node):
-
-```bash
-cd src-tauri && cargo test --lib browser_pipe_e2e -- --ignored
-```
-
 To narrow down a crash or a hang, start the app with `AKP_NO_HARDENING=1`: the process
 hardening (`src-tauri/src/hardening.rs`) stays off. The log is in
 `%LOCALAPPDATA%\app.anotherkeepass.desktop\logs\anotherkeepass.log`.
@@ -71,13 +65,9 @@ The release workflow also packs the Windows build as `AnotherKeepass_<version>_x
 4. The package asks for one restricted capability, `runFullTrust` (a desktop app). Do not add
    `unvirtualizedResources`: the Store refused it (certification 10.6.3, November 2026).
 
-Inside the package the app turns its own updater off (the Store updates it), uses the
-package's StartupTask for "Open at login" and points browsers to its app execution alias.
-Windows redirects the package's writes to HKCU and new files in AppData into a private copy
-that browsers cannot see, and the package does not even see HKCU keys created after it was
-installed. So the native messaging manifests go to `%USERPROFILE%\.anotherkeepass`, and instead of
-writing the registry the browser settings show PowerShell lines the user runs once
-(`browser_server::register_command`); their last line notes in `registered.txt` what is set.
+Inside the package the app turns its own updater off (the Store updates it) and uses the
+package's StartupTask for "Open at login". The browser extension needs nothing from the
+package: it connects over a local WebSocket.
 
 ## License
 

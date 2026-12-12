@@ -1,9 +1,8 @@
 mod autotype;
 mod browser;
-mod browser_server;
+mod browser_host;
 mod browser_ws;
 mod packaged;
-pub mod proxy;
 
 use tauri::Manager;
 mod bitwarden;
@@ -121,11 +120,11 @@ pub fn run() {
             desktop::ui_log,
             autotype::autotype_perform,
             autotype::autotype_entry,
-            browser_server::browser_answer,
-            browser_server::browser_forget,
-            browser_server::browser_set_active,
-            browser_server::browsers_detected,
-            browser_server::browser_register_command,
+            browser_host::browser_answer,
+            browser_host::browser_forget,
+            browser_host::browser_connections,
+            browser_host::browser_remove_connection,
+            browser_host::browser_set_active,
             packaged::app_packaged,
         ])
         .setup(move |app| {
@@ -150,19 +149,15 @@ pub fn run() {
             );
             let handle = app.handle();
             let _ = sync::APP.set(handle.clone());
-            let host = std::sync::Arc::new(browser_server::AppHost::new(handle.clone()));
+            let host = std::sync::Arc::new(browser_host::AppHost::new(handle.clone()));
             app.manage(host.clone());
             if prefs.browser_enabled
-                && let Err(e) = browser_server::start(host.clone())
+                && let Err(e) = browser_ws::start(host, browser_host::notes())
             {
                 log::warn!("{e}");
             }
-            if prefs.browser_enabled
-                && prefs.b_own_extension
-                && let Err(e) = browser_ws::start(host, browser_server::notes())
-            {
-                log::warn!("{e}");
-            }
+            // versions up to 0.6 registered native-messaging manifests for KeePassXC-Browser
+            std::thread::spawn(browser_host::remove_old_manifests);
             desktop::create_tray(handle, &prefs)?;
             for p in autotype::register_shortcuts(handle, &prefs.at_shortcut, &prefs.quick_shortcut) {
                 log::warn!("{p}");

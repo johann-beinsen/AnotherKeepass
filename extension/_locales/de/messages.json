@@ -12,7 +12,7 @@
     "message": "Verbinde mit AnotherKeepass …"
   },
   "offline": {
-    "message": "AnotherKeepass ist nicht erreichbar. Starte die App und prüfe, ob unter Einstellungen > Browser und Ausfüllen > Erweitert „AnotherKeepass-Erweiterung erlauben“ an ist."
+    "message": "AnotherKeepass ist nicht erreichbar. Starte die App und prüfe, ob unter Einstellungen > Browser und Ausfüllen „Mit dem Browser verbinden“ an ist."
   },
   "retry": {
     "message": "Erneut versuchen"
@@ -106,6 +106,9 @@
   },
   "saveFailed": {
     "message": "Nicht gespeichert"
+  },
+  "siteOn": {
+    "message": "Auf dieser Seite aktiv"
   },
   "passkeys": {
     "message": "Passkeys aus AnotherKeepass"

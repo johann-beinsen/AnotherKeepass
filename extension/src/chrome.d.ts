@@ -22,6 +22,7 @@ declare namespace chrome {
       get(key: string): Promise<Record<string, unknown>>;
       set(items: Record<string, unknown>): Promise<void>;
     };
+    const onChanged: { addListener(cb: (changes: Record<string, unknown>, area: string) => void): void };
   }
   namespace permissions {
     function contains(p: { origins: string[] }): Promise<boolean>;

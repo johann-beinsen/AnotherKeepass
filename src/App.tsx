@@ -64,9 +64,10 @@ const DESKTOP_KEYS = [
   'singleInstance', 'autostart', 'startMinimized', 'trayIcon', 'hideToTray',
   'lockOnMinimize', 'lockOnSession', 'lockOnUserSwitch', 'screenProtect',
   'atShortcut', 'atStartDelay', 'atCharDelay', 'atAlwaysAsk', 'atMatchTitle', 'atMatchUrl', 'atHideExpired',
-  'browserEnabled', 'bChrome', 'bFirefox', 'bChromium', 'bEdge', 'bBrave', 'bVivaldi', 'bTor', 'bUnlock', 'bMatchScheme',
-  'bBestMatch', 'bAllowExpired', 'bSearchAll', 'bNoAccessConfirm', 'bUpdateNoConfirm', 'bKph', 'bUpdateManifests', 'bOwnExtension',
-  'bCustomProxy', 'bProxyPath', 'bSkipBasicAuth', 'bLocalhostPasskeys', 'backupBeforeSave', 'backupPath', 'autoReload', 'atRelock', 'atRemember', 'trayStyle', 'quickShortcut', 'sshEnabled', 'sshAuthSock', 'ksImport', 'ksExport',
+  'browserEnabled', 'bUnlock', 'bMatchScheme',
+  'bBestMatch', 'bAllowExpired', 'bSearchAll', 'bNoAccessConfirm', 'bUpdateNoConfirm',
+  'bLocalhostPasskeys', 'bFieldIcon', 'bFieldList', 'bOfferSave', 'bOfferCards', 'bAnimations', 'bCopyTotp', 'bAutoSubmit',
+  'backupBeforeSave', 'backupPath', 'autoReload', 'atRelock', 'atRemember', 'trayStyle', 'quickShortcut', 'sshEnabled', 'sshAuthSock', 'ksImport', 'ksExport',
   'clipboardClear', 'clipboardSeconds', // copies the browser extension asks for
 ] as const;
 const KNOWN_KEY = 'anotherkeepass.vaults';
@@ -248,23 +249,6 @@ function Vaults({ t, settings, onSettings, onKnown, open, known, onOpened, onUpd
   const [navRef, navScrolls] = useScrolls();
   const { isNarrow, rail, setRail, resizing, zoom, drawerCol, listW, dragDrawer, dragList, endDrag, resetDrawer, resetList } = useColumns(settings, onSettings);
   const ts = settingsStrings[settings.lang];
-  // Store version: the browsers only find the app after the user ran the PowerShell lines in the
-  // browser settings once. Easy to miss there, so the main window says so while they are pending.
-  const browserKey = [settings.browserEnabled, settings.bUpdateManifests, settings.bChrome, settings.bChromium, settings.bEdge,
-    settings.bBrave, settings.bVivaldi, settings.bFirefox, settings.bTor, settings.bCustomProxy, settings.bProxyPath].join();
-  useEffect(() => {
-    if (!settings.browserEnabled || page !== 'vault') return;
-    let gone = false;
-    // after the backend wrote the manifests for the current settings
-    const id = setTimeout(async () => {
-      try {
-        if (!(await backend.packaged()) || !(await backend.browserRegisterCommand()) || gone) return;
-        notify(ts.ui.storeRegNotice, false, { label: ts.ui.storeRegSetup, run: () => openSettings('browser') }, t.close);
-      } catch { /* not shown */ }
-    }, 1500);
-    return () => { gone = true; clearTimeout(id); };
-  }, [browserKey, page]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // clear search query after it sat untouched
   useEffect(() => {
     if (!settings.clearSearch || !query) return;

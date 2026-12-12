@@ -16,7 +16,7 @@
     <ul>
       <li>Several vaults at once, folders, tags, attachments, history, TOTP</li>
       <li>Password generator and password health check</li>
-      <li>Browser integration through the KeePassXC-Browser extension</li>
+      <li>Browser extension for Chrome, Edge and Firefox (logins, cards, addresses, passkeys)</li>
       <li>Vaultwarden accounts, import from Bitwarden, 1Password and Proton Pass</li>
     </ul>
   </description>

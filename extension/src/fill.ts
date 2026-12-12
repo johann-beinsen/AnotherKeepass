@@ -1,7 +1,7 @@
 // Runs inside the page (chrome.scripting.executeScript serialises this one function, so it
 // must not use anything from outside its body). Fills the visible password field and the text
 // field before it, firing the events frameworks like React listen to.
-export function fillFields(username: string, password: string): boolean {
+export function fillFields(username: string, password: string, submit = false): boolean {
   // clearly visible only: not hidden by an ancestor (opacity 0, visibility) either
   const visible = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -31,5 +31,11 @@ export function fillFields(username: string, password: string): boolean {
   }
   if (user && username) set(user, username);
   if (pass) set(pass, password);
+  // send it (the option in the app): the form's own button, so the page's handlers run
+  if (submit && pass?.form) {
+    const form = pass.form;
+    const button = form.querySelector<HTMLElement>('button[type=submit], input[type=submit], button:not([type])');
+    setTimeout(() => { if (button && visible(button)) button.click(); else form.requestSubmit(); }, 100);
+  }
   return !!(user || pass);
 }

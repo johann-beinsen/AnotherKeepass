@@ -35,7 +35,12 @@
             { name: 'Fernwood', login: 'alex.morgan@example.org', password: 'x', uuid: 'u1', totp: 'x' },
             { name: de ? 'Fernwood Arbeit' : 'Fernwood work', login: 'a.morgan@work.example', password: 'x', uuid: 'u2' },
           ];
+          case 'pick': return msg.kind === 'card' ? { holder: 'Alex Morgan', number: '4242424242424242', month: '09', year: '2029', cvc: '123' }
+            : msg.kind === 'login' ? { login: LISTS.login[0].sub, password: 'demo-password' } : null;
           case 'neverSave': return [];
+          case 'offSites': return [];
+          case 'site': return { off: q.has('off') };
+          case 'capture': (window.captured ??= []).push(msg); return null;
           default: return null;
         }
       },
@@ -43,6 +48,10 @@
     },
     tabs: { query: async () => [{ id: 1, url: 'https://fernwood.example/login' }] },
     permissions: { contains: async () => true, request: async () => true },
-    storage: { local: { get: async () => ({}), set: async () => {} } },
+    // ?opt={"icon":false} overrides the app's switches
+    storage: {
+      local: { get: async () => ({ options: JSON.parse(q.get('opt') || '{}') }), set: async () => {} },
+      onChanged: { addListener() {} },
+    },
   };
 })();

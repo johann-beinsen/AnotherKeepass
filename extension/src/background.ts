@@ -6,6 +6,7 @@
 // own pages, never from a content script.
 import { Link, type Login, type State } from './link';
 import { fillFields } from './fill';
+import { loadOptions, offSites } from './options';
 
 const link = new Link();
 const t = (key: string) => chrome.i18n.getMessage(key) || key;
@@ -31,12 +32,15 @@ export type Request =
   | { type: 'saveAnswer'; answer: 'save' | 'later' | 'never' }
   | { type: 'passkey'; op: 'register' | 'get'; publicKey: unknown }
   | { type: 'neverSave' }
-  | { type: 'forgetNever'; host: string };
+  | { type: 'forgetNever'; host: string }
+  | { type: 'site' }
+  | { type: 'offSites' }
+  | { type: 'setSite'; host: string; off: boolean };
 
 /** Notes to the popup while it is open. */
 export type PopupNote = { type: 'vault'; action: 'locked' | 'unlocked' | 'closed' };
 
-type Sender = { tab?: { id?: number }; frameId?: number; url?: string };
+type Sender = { tab?: { id?: number; url?: string }; frameId?: number; url?: string };
 type Cached = { url: string; logins: Login[]; generated?: string };
 const cache = new Map<string, Cached>();
 const frameKey = (s: Sender) => `${s.tab?.id}:${s.frameId ?? 0}`;
@@ -52,7 +56,7 @@ const FRESH = 2 * 60_000;
 
 /** The popup (an extension page, not in a tab) — content scripts always come with a tab. */
 const fromExtension = (s: Sender) => !s.tab && (s.url ?? '').startsWith(chrome.runtime.getURL(''));
-const EXTENSION_ONLY = new Set<Request['type']>(['logins', 'fill', 'copy', 'totp', 'lock', 'neverSave', 'forgetNever']);
+const EXTENSION_ONLY = new Set<Request['type']>(['logins', 'fill', 'copy', 'totp', 'lock', 'neverSave', 'forgetNever', 'offSites', 'setSite']);
 
 chrome.runtime.onMessage.addListener((msg: Request, sender: Sender, reply) => {
   if (EXTENSION_ONLY.has(msg?.type) && !fromExtension(sender)) { reply(null); return; }
@@ -60,12 +64,36 @@ chrome.runtime.onMessage.addListener((msg: Request, sender: Sender, reply) => {
   return true; // answered asynchronously
 });
 
+/** Fetches the app's switches (only over a connection that is there anyway). */
+let refreshed = 0;
+async function refreshOptions(force = false) {
+  if (!link.connected || (!force && Date.now() - refreshed < 2000)) return;
+  refreshed = Date.now();
+  const next = await link.settings();
+  if (next && JSON.stringify(next) !== JSON.stringify(await loadOptions())) await chrome.storage.local.set({ options: next });
+}
+
+/** Switched off for the site the tab shows (frames of other sites in it too). */
+async function isOff(sender: Sender): Promise<boolean> {
+  const host = hostOf(sender.tab?.url ?? sender.url ?? '');
+  return (await offSites()).includes(host);
+}
+
+async function setSite(host: string, off: boolean) {
+  const rest = (await offSites()).filter(h => h !== host);
+  await chrome.storage.local.set({ offSites: off ? [...rest, host] : rest });
+}
+
 async function handle(msg: Request, sender: Sender): Promise<unknown> {
+  if (msg.type === 'state' || msg.type === 'list' || msg.type === 'site') refreshOptions().catch(() => {});
   switch (msg.type) {
     case 'state': return link.state(msg.unlock);
     case 'pair': return link.pair();
     case 'logins': return link.logins(msg.url);
     case 'fill': return fill(msg.tabId, msg.login);
+    case 'site': return { off: await isOff(sender) };
+    case 'offSites': return offSites();
+    case 'setSite': return setSite(msg.host, msg.off);
     case 'copy': return link.copy(msg.text, msg.secret);
     case 'totp': return link.totp(msg.uuid);
     case 'lock': return link.lock();
@@ -84,7 +112,7 @@ async function handle(msg: Request, sender: Sender): Promise<unknown> {
 
 async function list(kind: ListKind, sender: Sender): Promise<ListReply> {
   const url = sender.url ?? '';
-  if (!sender.tab?.id || !url.startsWith('http')) return { state: 'offline' };
+  if (!sender.tab?.id || !url.startsWith('http') || await isOff(sender)) return { state: 'offline' };
   const state = await link.state();
   if (state !== 'ready') return { state };
   const key = frameKey(sender);
@@ -120,6 +148,7 @@ async function pick(kind: ListKind, uuid: string, token: string, sender: Sender)
   switch (kind) {
     case 'login': {
       const l = same ? c.logins.find(x => x.uuid === uuid) : undefined;
+      if (l) copyCode(l).catch(() => {});
       return l ? { login: l.login, password: l.password } : null;
     }
     case 'otp': return same && c.logins.some(x => x.uuid === uuid) ? { code: await link.totp(uuid) } : null;
@@ -137,8 +166,17 @@ async function pick(kind: ListKind, uuid: string, token: string, sender: Sender)
 }
 
 async function fill(tabId: number, login: Login): Promise<boolean> {
-  const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: fillFields, args: [login.login, login.password] });
+  const { submit } = await loadOptions();
+  const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: fillFields, args: [login.login, login.password, submit] });
+  if (r?.result === true) copyCode(login).catch(() => {});
   return r?.result === true;
+}
+
+/** Option "copy the two-factor code after a login fill". */
+async function copyCode(l: Login) {
+  if (!l.totp || !(await loadOptions()).copyTotp) return;
+  const code = await link.totp(l.uuid);
+  if (code) await link.copy(code, true);
 }
 
 // ---------------------------------------------------------------- save / update logins
@@ -162,7 +200,7 @@ async function capture(username: string, password: string, sender: Sender): Prom
     if (username) lastUser.set(tabId, { host, username, at: Date.now() });
     return;
   }
-  if ((await neverSave()).includes(host)) return;
+  if (!(await loadOptions()).offerSave || await isOff(sender) || (await neverSave()).includes(host)) return;
   // no bar while the app is closed or this browser is not connected: saving could not work
   const state = await link.state();
   if (state === 'offline' || state === 'unpaired') return;
@@ -233,7 +271,7 @@ async function saveAnswer(answer: 'save' | 'later' | 'never', sender: Sender): P
 async function passkey(op: 'register' | 'get', publicKey: unknown, sender: Sender): Promise<unknown> {
   const url = sender.url ?? '';
   if (!url.startsWith('http')) return { fallback: true };
-  if ((await link.state()) !== 'ready') return { fallback: true };
+  if (await isOff(sender) || (await link.state()) !== 'ready') return { fallback: true };
   // the origin comes from the browser, never from the page
   const r = await link.passkey(op, publicKey, originOf(url));
   return r.response && typeof r.response === 'object' ? { response: r.response } : { fallback: true };
@@ -242,6 +280,7 @@ async function passkey(op: 'register' | 'get', publicKey: unknown, sender: Sende
 // ---------------------------------------------------------------- lock, tabs, shortcut
 
 link.onNote = async action => {
+  if (action === 'connected' || action === 'database-unlocked') refreshOptions(true).catch(() => {});
   if (action === 'database-locked' || action === 'closed') cache.clear();
   if (action === 'database-unlocked') for (const w of [...waiters]) w(true);
   const popup = action === 'database-locked' ? 'locked' : action === 'database-unlocked' ? 'unlocked' : action === 'closed' ? 'closed' : null;

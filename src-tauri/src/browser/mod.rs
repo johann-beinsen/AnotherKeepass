@@ -1,9 +1,8 @@
-//! KeePassXC-Browser protocol, so the existing browser extension works with AnotherKeepass.
-//!
-//! Extension ⇄ native-messaging proxy (keepassxc-proxy, or our own exe in proxy mode)
-//! ⇄ local socket ⇄ this server. Messages are JSON; payloads are NaCl `crypto_box`
-//! encrypted with per-session keys. Associations and per-entry permissions are stored
-//! exactly where KeePassXC stores them, so the same .kdbx works with both apps.
+//! The protocol between AnotherKeepass and its own browser extension (`extension/`), over the
+//! local WebSocket (`browser_ws`). Messages are JSON; payloads are NaCl `crypto_box` encrypted with
+//! per-session keys. Associations and per-entry permissions live in the .kdbx under the same keys
+//! KeePassXC uses (`KPXC_BROWSER_*`, "KeePassXC-Browser Settings"), so existing pairings stay valid
+//! and a vault shared with KeePassXC keeps its browser data.
 
 use std::collections::HashMap;
 
@@ -31,7 +30,7 @@ use actions::*;
 use items::*;
 use webauthn::*;
 
-/// Reported to the extension; it enables features by version (2.7.x = current protocol).
+/// Reported to the extension with every answer.
 pub const PROTOCOL_VERSION: &str = "2.7.10";
 const ASSOC_PREFIX: &str = "KPXC_BROWSER_";
 /// "true" next to an association: that connection gets every matching login without asking
@@ -40,7 +39,7 @@ const ENTRY_SETTINGS: &str = "KeePassXC-Browser Settings";
 const DEFAULT_GROUP: &str = "KeePassXC-Browser Passwords";
 const ADDITIONAL_URL: &str = "KP2A_URL";
 
-// error codes of the KeePassXC protocol
+// error codes of the protocol
 const E_DB_NOT_OPENED: u32 = 1;
 const E_HASH_NOT_RECEIVED: u32 = 2;
 const E_CLIENT_KEY_NOT_RECEIVED: u32 = 3;
@@ -50,7 +49,6 @@ const E_ASSOCIATION_FAILED: u32 = 8;
 const E_INCORRECT_ACTION: u32 = 12;
 const E_NO_URL: u32 = 14;
 const E_NO_LOGINS: u32 = 15;
-const E_NO_GROUPS: u32 = 16;
 const E_CANNOT_CREATE_GROUP: u32 = 17;
 const E_NO_VALID_UUID: u32 = 18;
 const E_ALL_DENIED: u32 = 19;
@@ -66,7 +64,6 @@ fn error_text(code: u32) -> &'static str {
         E_INCORRECT_ACTION => "Incorrect action",
         E_NO_URL => "No URL provided",
         E_NO_LOGINS => "No logins found",
-        E_NO_GROUPS => "No groups found",
         E_CANNOT_CREATE_GROUP => "Cannot create new group",
         E_NO_VALID_UUID => "No valid UUID provided",
         E_ALL_DENIED => "Access to all entries is denied",
@@ -85,18 +82,28 @@ pub struct BrowserPrefs {
     pub search_all: bool,
     pub no_access_confirm: bool,
     pub update_no_confirm: bool,
-    pub kph: bool,
-    /// HTTP Basic Auth requests (httpAuth: true) don't ask for access
-    pub skip_basic_auth: bool,
     /// passkeys also for http://localhost (development)
     pub localhost_passkeys: bool,
-    /// own extension over the local WebSocket (browser_ws) allowed
-    pub own_extension: bool,
+    pub page: PageOptions,
+}
+
+/// How the extension behaves on web pages (`akp-settings`). Off by default only for the tests;
+/// the app's defaults are in `desktop.rs`.
+#[derive(Clone, Copy, Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageOptions {
+    pub icon: bool,
+    pub auto_list: bool,
+    pub offer_save: bool,
+    pub cards: bool,
+    pub animations: bool,
+    pub copy_totp: bool,
+    pub submit: bool,
 }
 
 /// Questions for the user. Answers come back as JSON (None = denied / timed out).
 pub enum Ask {
-    /// `origin`: the browser extension asking (own WebSocket); None through the KeePassXC pipe
+    /// `origin`: the browser extension asking (`chrome-extension://…`, `moz-extension://…`)
     Associate {
         origin: Option<String>,
     },
@@ -105,11 +112,6 @@ pub enum Ask {
         entries: Vec<Value>,
     },
     Update {
-        title: String,
-        username: String,
-    },
-    /// the extension wants to delete an entry
-    Delete {
         title: String,
         username: String,
     },
@@ -142,7 +144,6 @@ pub trait Host: Send + Sync + 'static {
     fn vault_changed(&self, dto: VaultDto);
     fn lock_all(&self);
     fn show_window(&self);
-    fn autotype_search(&self, search: &str);
     /// entries handed to the extension count as used (KeePass "last access", desktop list)
     fn entry_used(&self, _v: &mut OpenVault, _vault: &str, _id: EntryId) {}
     /// own extension: put text on the clipboard the app's way (no clipboard history; a secret
@@ -256,6 +257,11 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
     };
     let p = &payload;
 
+    // no vault data in it, and the extension needs it while the vault is locked too
+    if action == "akp-settings" {
+        return reply(&action, &cbox, &nonce, params(&[("options", json!(host.prefs().page))]));
+    }
+
     let open = host.vaults().0.lock().map(|m| !m.is_empty()).unwrap_or(false);
     if !open {
         if p["triggerUnlock"].as_str() == Some("true") && host.prefs().unlock {
@@ -277,18 +283,9 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         }
         "lock-database" => Err(E_ASSOCIATION_FAILED),
         "get-totp" => get_totp(host, s, p),
-        "get-database-groups" => database_groups(host, s),
-        "create-new-group" => create_group(host, s, p),
-        // always with the entry picker: a page must not make us type into a window it chose
-        "request-autotype" if s.associated => {
-            host.autotype_search(p["search"].as_str().unwrap_or_default());
-            Ok(Map::new())
-        }
-        "request-autotype" => Err(E_ASSOCIATION_FAILED),
-        "delete-entry" => delete_entry(host, s, p),
         "passkeys-register" => passkeys_register(host, s, p),
         "passkeys-get" => passkeys_get(host, s, p),
-        // own extension only (browser_ws): cards and addresses
+        // cards, addresses, clipboard
         "akp-get-cards" => list_items(host, s, p, Kind::Card),
         "akp-get-card" => get_item(host, s, p, Kind::Card),
         "akp-get-identities" => list_items(host, s, p, Kind::Identity),
@@ -298,18 +295,58 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
     };
 
     match result {
-        Ok(mut m) => {
-            let next = increment(&nonce);
-            m.insert("version".into(), json!(PROTOCOL_VERSION));
-            m.insert("success".into(), json!("true"));
-            m.insert("nonce".into(), json!(B64.encode(&next)));
-            let plain = serde_json::to_vec(&Value::Object(m)).unwrap_or_default();
-            match cbox.encrypt(next.as_slice().into(), plain.as_slice()) {
-                Ok(ct) => json!({ "action": action, "message": B64.encode(ct), "nonce": B64.encode(&next) }),
-                Err(_) => error_reply(&action, 7),
-            }
-        }
+        Ok(m) => reply(&action, &cbox, &nonce, m),
         Err(code) => error_reply(&action, code),
+    }
+}
+
+/// A successful answer: encrypted, with the request's nonce + 1.
+fn reply(action: &str, cbox: &SalsaBox, nonce: &[u8; 24], mut m: Map<String, Value>) -> Value {
+    let next = increment(nonce);
+    m.insert("version".into(), json!(PROTOCOL_VERSION));
+    m.insert("success".into(), json!("true"));
+    m.insert("nonce".into(), json!(B64.encode(&next)));
+    let plain = serde_json::to_vec(&Value::Object(m)).unwrap_or_default();
+    match cbox.encrypt(next.as_slice().into(), plain.as_slice()) {
+        Ok(ct) => json!({ "action": action, "message": B64.encode(ct), "nonce": B64.encode(&next) }),
+        Err(_) => error_reply(action, 7),
+    }
+}
+
+/// One stored browser connection (the name the user gave it at pairing) across the open vaults.
+#[derive(serde::Serialize, Debug, PartialEq)]
+pub struct Connection {
+    pub name: String,
+    /// vault ids that know it
+    pub vaults: Vec<String>,
+    /// "allow all" is on somewhere
+    pub trusted: bool,
+}
+
+pub fn connections(host: &dyn Host) -> Vec<Connection> {
+    let Ok(map) = host.vaults().0.lock() else { return vec![] };
+    let mut all: std::collections::BTreeMap<String, Connection> = Default::default();
+    for (vid, v) in map.iter() {
+        for name in v.db().meta.custom_data.keys().filter_map(|k| k.strip_prefix(ASSOC_PREFIX)) {
+            let c = all.entry(name.to_string()).or_insert_with(|| Connection { name: name.to_string(), vaults: vec![], trusted: false });
+            c.vaults.push(vid.clone());
+            c.trusted |= trusted(v, &[name.to_string()]);
+        }
+    }
+    all.into_values().collect()
+}
+
+/// Removes one connection (and its "allow all") from the open vaults.
+pub fn remove_connection(host: &dyn Host, name: &str) {
+    let Ok(mut map) = host.vaults().0.lock() else { return };
+    for (id, v) in map.iter_mut() {
+        let cd = &mut v.db_mut().meta.custom_data;
+        let before = cd.len();
+        cd.remove(&format!("{ASSOC_PREFIX}{name}"));
+        cd.remove(&format!("{TRUST_PREFIX}{name}"));
+        if cd.len() != before {
+            let _ = save_and_notify(host, id, v);
+        }
     }
 }
 

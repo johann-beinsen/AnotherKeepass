@@ -1,6 +1,7 @@
 // Popup: connection state, then the logins for the current page (click fills, buttons copy).
 import type { PopupNote, Request } from './background';
 import type { Login, State } from './link';
+import { loadOptions } from './options';
 
 const t = (key: string) => chrome.i18n.getMessage(key) || key;
 const ask = <T>(msg: Request) => chrome.runtime.sendMessage(msg) as Promise<T>;
@@ -76,7 +77,11 @@ async function render(unlock = false) {
   if (!logins) return note(t('denied'), button(t('retry'), () => render()));
   if (!logins.length) return note(t('noLogins'));
   const tabId = tab.id;
-  show(el('ul', { className: 'logins' }, ...logins.map(l => row(tabId, l))));
+  show(el('ul', { className: 'logins' }, ...logins.map((l, i) => {
+    const li = row(tabId, l);
+    li.style.setProperty('--i', String(Math.min(i, 8)));
+    return li;
+  })));
 }
 
 /** Copies through the app when it can (kept out of the Windows clipboard history, passwords
@@ -104,20 +109,31 @@ function row(tabId: number, l: Login) {
   return el('li', {}, fill, ...buttons);
 }
 
-/** Settings below the list: passkeys on/off, sites where saving was turned off. */
+function toggle(label: string, hint: string, checked: boolean, change: (on: boolean) => void) {
+  const box = document.createElement('input');
+  Object.assign(box, { type: 'checkbox', className: 'switch', checked });
+  box.addEventListener('change', () => change(box.checked));
+  return el('label', { className: 'opt' }, el('span', {}, el('b', { textContent: label }), el('small', { textContent: hint })), box);
+}
+
+/** Settings below the list: this site and passkeys on/off, sites where saving was turned off.
+ *  Everything else is set in the app (Settings > Browser and filling). */
 async function footer() {
   const f = document.querySelector('footer')!;
   const s = await chrome.storage.local.get('passkeys');
-  const box = document.createElement('input');
-  Object.assign(box, { type: 'checkbox', className: 'switch', checked: s.passkeys !== false });
-  box.addEventListener('change', () => chrome.storage.local.set({ passkeys: box.checked }));
-  const opt = el('label', { className: 'opt' }, el('span', {}, el('b', { textContent: t('passkeys') }), el('small', { textContent: t('passkeysHint') })), box);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const site = tab?.url?.startsWith('http') ? new URL(tab.url).host : '';
+  const off = site ? await ask<string[]>({ type: 'offSites' }) : [];
+  const opts = [
+    ...(site ? [toggle(t('siteOn'), site, !off.includes(site), on => ask({ type: 'setSite', host: site, off: !on }))] : []),
+    toggle(t('passkeys'), t('passkeysHint'), s.passkeys !== false, on => chrome.storage.local.set({ passkeys: on })),
+  ];
   const never = await ask<string[]>({ type: 'neverSave' });
   const list = never.length ? [el('p', { className: 'label', textContent: t('neverList') }), el('ul', { className: 'never' }, ...never.map(h => {
     const li = el('li', {}, el('span', { textContent: h }), button(t('forget'), async () => { await ask({ type: 'forgetNever', host: h }); footer(); }, 'link'));
     return li;
   }))] : [];
-  f.replaceChildren(opt, ...list);
+  f.replaceChildren(...opts, ...list);
 }
 
 // the vault was unlocked or locked in the app, or the app quit: show the new state
@@ -126,5 +142,6 @@ chrome.runtime.onMessage.addListener((msg: PopupNote) => {
 });
 
 document.documentElement.lang = chrome.i18n.getUILanguage();
+loadOptions().then(o => document.documentElement.toggleAttribute('data-still', !o.animations));
 render();
 footer();
