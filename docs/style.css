@@ -138,6 +138,11 @@ pre {
 .nav .nav-dl { background: var(--ink); color: var(--cream); padding-inline: 18px; margin-left: 8px; }
 .nav .nav-dl:hover { background: var(--clay-deep); }
 .nav svg { width: 18px; height: 18px; vertical-align: -3px; }
+/* link that leaves the site: icon + label never wrap, small arrow-box shows it opens elsewhere */
+a.ext { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+a.ext .ext-i { width: 14px; height: 14px; opacity: .65; vertical-align: 0; }
+a.ext:hover .ext-i { opacity: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .menu { display: none; margin-left: auto; }
 .menu summary {
