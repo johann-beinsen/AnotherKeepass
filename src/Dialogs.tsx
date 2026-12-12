@@ -104,7 +104,7 @@ export function BrowserAskDialog({ t, ask, vaultName, onAnswer }: {
             <label className="textfield"><Icon n="badge" />
               <input value={name} onChange={e => setName(e.target.value)} aria-label={t.brAssocName} placeholder={t.brAssocName} />
             </label>
-            <label className="opt"><span className="browser-ask-entry"><b>{t.brTrustAll}</b><small>{t.brTrustAllHint}</small></span>
+            <label className="opt browser-ask-trust"><span className="browser-ask-entry"><b>{t.brTrustAll}</b><small>{t.brTrustAllHint}</small></span>
               <input className="switch" type="checkbox" checked={trustAll} onChange={e => setTrustAll(e.target.checked)} /></label>
             <div className="row">
               <button type="button" className="btn text" autoFocus onClick={deny}>{t.brDeny}</button>

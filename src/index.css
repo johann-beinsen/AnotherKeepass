@@ -362,7 +362,7 @@ button { cursor: pointer; border: 0; background: none; }
 .opt input[type=range] { accent-color: var(--primary); width: 180px; }
 
 /* M3 switch */
-.switch { appearance: none; width: 52px; height: 32px; border-radius: var(--r-full); background: var(--surface-highest); border: 2px solid var(--outline); position: relative; cursor: pointer; transition: background .2s var(--ease); }
+.switch { appearance: none; flex-shrink: 0; width: 52px; height: 32px; border-radius: var(--r-full); background: var(--surface-highest); border: 2px solid var(--outline); position: relative; cursor: pointer; transition: background .2s var(--ease); }
 .switch::after { content: ''; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: all .35s var(--spring); }
 .switch:checked { background: var(--primary); border-color: var(--primary); }
 .switch:checked::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary); }
@@ -893,6 +893,9 @@ kbd {
 .browser-ask-entry { display: grid; min-width: 0; }
 .browser-ask-entry b, .browser-ask-entry small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .browser-ask-entry small { color: var(--on-surface-var); font-size: 12px; }
+/* the trust-all switch: the hint wraps instead of pushing the switch out of the dialog */
+.browser-ask-trust { gap: 16px; }
+.browser-ask-trust .browser-ask-entry b, .browser-ask-trust .browser-ask-entry small { white-space: normal; }
 .form-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--on-surface-var); background: var(--surface-c); padding: 10px 12px; border-radius: var(--r-m); }
 
 /* long vaults: the browser skips layout/paint for rows outside the viewport */
