@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- **Browser extension: connect once.** The browser now keeps one key and the app knows it by
-  that key, so one "yes" covers every vault that is open. A second browser no longer replaces the
-  first one when both keep the suggested name. App and extension both need this version.
+- **Fixed: the browser extension had to be connected again after every restart.** The same
+  fault made entries lose their type (card, note, identity, Wi-Fi) and "allow all" stop working
+  once a vault was closed and opened again. Nothing was lost in the files.
+- **Browser extension: connect once.** The browser now keeps one key and the app remembers it,
+  so one "yes" covers all your vaults, also ones you open later, and survives another device
+  saving the file. Settings > Browser and filling lists the connected browsers. A second browser
+  no longer replaces the first one when both keep the suggested name. App and extension both
+  need this version.
 - **Security updates** of libraries the app is built with (web addresses, JSON, cookies).
 - **More settings for the browser extension** (Settings > Browser and filling): button in
   input fields, list on click, offering to save, cards and addresses, animations, copying the

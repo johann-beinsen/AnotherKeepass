@@ -22,12 +22,14 @@ use crate::vault::{OpenVault, VaultDto, Vaults};
 
 mod actions;
 mod items;
+pub mod known;
 #[cfg(test)]
 pub(crate) mod tests;
 mod webauthn;
 
 use actions::*;
 use items::*;
+use known::{Browsers, Known};
 use webauthn::*;
 
 /// Reported to the extension with every answer.
@@ -144,6 +146,10 @@ pub trait Host: Send + Sync + 'static {
     fn vault_changed(&self, dto: VaultDto);
     fn lock_all(&self);
     fn show_window(&self);
+    /// browsers the app itself remembers (None: only the entry in the vault file)
+    fn known_browsers(&self) -> Option<&Browsers> {
+        None
+    }
     /// entries handed to the extension count as used (KeePass "last access", desktop list)
     fn entry_used(&self, _v: &mut OpenVault, _vault: &str, _id: EntryId) {}
     /// own extension: put text on the clipboard the app's way (no clipboard history; a secret
@@ -313,39 +319,73 @@ fn reply(action: &str, cbox: &SalsaBox, nonce: &[u8; 24], mut m: Map<String, Val
     }
 }
 
-/// One stored browser connection (the name the user gave it at pairing) across the open vaults.
+/// One browser connection (the name the user gave it at pairing): from the app's own list and the
+/// open vaults.
 #[derive(serde::Serialize, Debug, PartialEq)]
 pub struct Connection {
     pub name: String,
-    /// vault ids that know it
+    /// open vaults that have it in their file
     pub vaults: Vec<String>,
     /// "allow all" is on somewhere
     pub trusted: bool,
+    /// when the app remembered it (seconds since 1970); None: only in a vault file
+    pub added: Option<i64>,
 }
 
 pub fn connections(host: &dyn Host) -> Vec<Connection> {
     let Ok(map) = host.vaults().0.lock() else { return vec![] };
     let mut all: std::collections::BTreeMap<String, Connection> = Default::default();
+    let empty = |name: &str| Connection { name: name.to_string(), vaults: vec![], trusted: false, added: None };
+    for b in host.known_browsers().map(Browsers::all).unwrap_or_default() {
+        let c = all.entry(b.name.clone()).or_insert_with(|| empty(&b.name));
+        c.trusted |= b.trust;
+        c.added = c.added.max(Some(b.added));
+    }
     for (vid, v) in map.iter() {
         for name in v.db().meta.custom_data.keys().filter_map(|k| k.strip_prefix(ASSOC_PREFIX)) {
-            let c = all.entry(name.to_string()).or_insert_with(|| Connection { name: name.to_string(), vaults: vec![], trusted: false });
+            let c = all.entry(name.to_string()).or_insert_with(|| empty(name));
             c.vaults.push(vid.clone());
-            c.trusted |= trusted(v, &[name.to_string()]);
+            c.trusted |= vault_trusts(v, name);
         }
     }
     all.into_values().collect()
 }
 
-/// Removes one connection (and its "allow all") from the open vaults.
+/// Removes one connection (and its "allow all"): from the app's list and from the open vaults,
+/// there also under other names the same browser has.
 pub fn remove_connection(host: &dyn Host, name: &str) {
     let Ok(mut map) = host.vaults().0.lock() else { return };
+    let mut keys = host.known_browsers().map(|k| k.remove(name)).unwrap_or_default();
+    keys.extend(map.values().filter_map(|v| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{name}")))));
     for (id, v) in map.iter_mut() {
+        let mut names: Vec<String> = keys.iter().filter_map(|key| actions::name_of(v.db(), key)).collect();
+        names.push(name.to_string());
         let cd = &mut v.db_mut().meta.custom_data;
         let before = cd.len();
-        cd.remove(&format!("{ASSOC_PREFIX}{name}"));
-        cd.remove(&format!("{TRUST_PREFIX}{name}"));
+        // a vault may have the same key under several names
+        for key in &keys {
+            names.extend(
+                cd.iter()
+                    .filter(|(_, item)| cd_string(Some(item)).as_deref() == Some(key))
+                    .filter_map(|(k, _)| k.strip_prefix(ASSOC_PREFIX).map(String::from)),
+            );
+        }
+        for n in &names {
+            cd.remove(&format!("{ASSOC_PREFIX}{n}"));
+            cd.remove(&format!("{TRUST_PREFIX}{n}"));
+        }
         if cd.len() != before {
             let _ = save_and_notify(host, id, v);
+        }
+    }
+}
+
+/// A save that merges with a changed file must not drop connections: the KDBX merge leaves the
+/// database's custom data alone, so ours are carried over.
+pub(crate) fn keep_connections(ours: &Database, merged: &mut Database) {
+    for (k, item) in &ours.meta.custom_data {
+        if k.starts_with(ASSOC_PREFIX) || k.starts_with(TRUST_PREFIX) {
+            merged.meta.custom_data.insert(k.clone(), item.clone());
         }
     }
 }
@@ -370,10 +410,7 @@ fn active_hash(host: &dyn Host) -> Option<String> {
 }
 
 fn cd_string(item: Option<&CustomDataItem>) -> Option<String> {
-    match item?.value.as_ref()? {
-        CustomDataValue::String(s) => Some(s.clone()),
-        _ => None,
-    }
+    crate::vault::cd_text(item)
 }
 
 fn cd_item(s: String) -> CustomDataItem {
@@ -387,12 +424,21 @@ fn save_and_notify(host: &dyn Host, id: &str, v: &mut OpenVault) -> Result<(), u
     Ok(())
 }
 
-/// Vaults whose stored association matches one of the extension's keys.
+fn known_browser(host: &dyn Host, key: &str) -> Option<Known> {
+    host.known_browsers()?.find(key)
+}
+
+/// Vaults the extension's keys may use: every open one for a browser the app remembers, else the
+/// ones whose file holds the association.
 fn associated_vaults(host: &dyn Host, keys: &[(String, String)]) -> Vec<String> {
+    let remembered = keys.iter().any(|(_, key)| known_browser(host, key).is_some());
     let Ok(map) = host.vaults().0.lock() else { return vec![] };
     map.iter()
         .filter(|(_, v)| {
-            keys.iter().any(|(id, key)| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() == Some(key))
+            remembered
+                || keys
+                    .iter()
+                    .any(|(id, key)| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() == Some(key))
         })
         .map(|(id, _)| id.clone())
         .collect()
@@ -406,13 +452,21 @@ fn matching_ids(v: &OpenVault, keys: &[(String, String)]) -> Vec<String> {
         .collect()
 }
 
-/// One of these connections may read every login of the vault without asking.
-fn trusted(v: &OpenVault, ids: &[String]) -> bool {
-    ids.iter().any(|id| cd_string(v.db().meta.custom_data.get(&format!("{TRUST_PREFIX}{id}"))).as_deref() == Some("true"))
+fn vault_trusts(v: &OpenVault, id: &str) -> bool {
+    cd_string(v.db().meta.custom_data.get(&format!("{TRUST_PREFIX}{id}"))).as_deref() == Some("true")
 }
 
-/// "Allow all": these vaults trust the connections the keys belong to from now on.
+/// One of these connections may read every login of the vault without asking.
+fn trusted(host: &dyn Host, v: &OpenVault, keys: &[(String, String)]) -> bool {
+    keys.iter().any(|(_, key)| known_browser(host, key).is_some_and(|b| b.trust))
+        || matching_ids(v, keys).iter().any(|id| vault_trusts(v, id))
+}
+
+/// "Allow all": the app and these vaults trust the connections the keys belong to from now on.
 fn trust_connection(host: &dyn Host, vault_ids: &[String], keys: &[(String, String)]) {
+    if let Some(known) = host.known_browsers() {
+        known.trust(keys);
+    }
     let Ok(mut map) = host.vaults().0.lock() else { return };
     for vid in vault_ids {
         let Some(v) = map.get_mut(vid) else { continue };
@@ -426,17 +480,19 @@ fn trust_connection(host: &dyn Host, vault_ids: &[String], keys: &[(String, Stri
     }
 }
 
-/// Removes all browser connections (and their "trust all") from the open vaults; returns how many.
+/// Removes all browser connections (and their "trust all"), from the app and the open vaults;
+/// returns how many there were.
 pub fn forget_connections(host: &dyn Host) -> usize {
+    let count = connections(host).len();
     let Ok(mut map) = host.vaults().0.lock() else { return 0 };
-    let mut count = 0;
+    if let Some(known) = host.known_browsers() {
+        known.clear();
+    }
     for (id, v) in map.iter_mut() {
         let cd = &mut v.db_mut().meta.custom_data;
         let before = cd.len();
-        let n = cd.keys().filter(|k| k.starts_with(ASSOC_PREFIX)).count();
         cd.retain(|k, _| !k.starts_with(ASSOC_PREFIX) && !k.starts_with(TRUST_PREFIX));
         if cd.len() != before {
-            count += n;
             let _ = save_and_notify(host, id, v);
         }
     }

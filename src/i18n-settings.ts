@@ -3,7 +3,7 @@ import type { Lang } from './i18n';
 
 const en = {
   ui: {
-    noConnections: "No browser is connected to an unlocked vault.", allowsAll: "May read all logins without asking",
+    noConnections: "No browser is connected.", connectedOn: "Connected on {date}", allowsAll: "May read all logins without asking",
     planned: 'Planned',
     plannedHint: 'Saved, but this feature is not built yet',
     searchSettings: 'Search settings',
@@ -135,7 +135,7 @@ const en = {
     ksSigner: 'Signer name', ksFingerprint: 'Certificate fingerprint', ksGenerate: 'Generate new certificate',
   },
   hints: {
-    bFieldIcon: "The small key at the end of a field.", bFieldList: "Off: the list opens only with the button or Alt+Shift+L.", bAnimations: "Soft motion in the list and popup, and the glow on filled fields.", bCopyTotp: "For logins with a code: it goes to the clipboard and is cleared after the clipboard time.", bAutoSubmit: "Sends the login form on its own. Less safe: you do not check what was filled first.", browserConnections: "Connections stored in the unlocked vaults.",
+    bFieldIcon: "The small key at the end of a field.", bFieldList: "Off: the list opens only with the button or Alt+Shift+L.", bAnimations: "Soft motion in the list and popup, and the glow on filled fields.", bCopyTotp: "For logins with a code: it goes to the clipboard and is cleared after the clipboard time.", bAutoSubmit: "Sends the login form on its own. Less safe: you do not check what was filled first.", browserConnections: "Browsers you allowed. “Remove” also deletes the entry in the unlocked vaults.",
     quickShortcut: "Search and copy from any program.",
     accent: "",
     listDensity: "Compact shows more entries at once.",
@@ -226,7 +226,7 @@ const en = {
     copyOnDoubleClick: 'Off: a single click copies a field.',
     
     updateNow: "",
-    browserForget: 'Removes the pairings and “allow all” of the unlocked vaults. Extensions ask again.',
+    browserForget: 'Forgets every connected browser and removes the pairings and “allow all” from the unlocked vaults. Extensions ask again.',
     support: 'Questions, problems or ideas: the support form on the website.',
     legal: 'A free hobby project, without warranty and not externally audited. Back up your vaults regularly.',
   },
@@ -257,7 +257,7 @@ export type SettingsStrings = typeof en;
 
 const de: SettingsStrings = {
   ui: {
-    noConnections: "Kein Browser ist mit einem entsperrten Tresor verbunden.", allowsAll: "Darf alle Logins ohne Rückfrage lesen",
+    noConnections: "Kein Browser ist verbunden.", connectedOn: "Verbunden am {date}", allowsAll: "Darf alle Logins ohne Rückfrage lesen",
     planned: 'Geplant',
     plannedHint: 'Wird gespeichert, die Funktion ist aber noch nicht gebaut',
     searchSettings: 'Einstellungen durchsuchen',
@@ -378,7 +378,7 @@ const de: SettingsStrings = {
     ksSigner: 'Name des Unterzeichners', ksFingerprint: 'Fingerabdruck des Zertifikats', ksGenerate: 'Neues Zertifikat generieren',
   },
   hints: {
-    bFieldIcon: "Der kleine Schlüssel am Ende eines Felds.", bFieldList: "Aus: Die Liste öffnet sich nur über das Symbol oder Alt+Shift+L.", bAnimations: "Weiche Bewegungen in Liste und Popup und das Leuchten ausgefüllter Felder.", bCopyTotp: "Bei Logins mit Code: Er kommt in die Zwischenablage und wird nach der eingestellten Zeit geleert.", bAutoSubmit: "Schickt das Anmeldeformular selbst ab. Weniger sicher: Du prüfst vorher nicht, was eingetragen wurde.", browserConnections: "In den entsperrten Tresoren gespeicherte Verbindungen.",
+    bFieldIcon: "Der kleine Schlüssel am Ende eines Felds.", bFieldList: "Aus: Die Liste öffnet sich nur über das Symbol oder Alt+Shift+L.", bAnimations: "Weiche Bewegungen in Liste und Popup und das Leuchten ausgefüllter Felder.", bCopyTotp: "Bei Logins mit Code: Er kommt in die Zwischenablage und wird nach der eingestellten Zeit geleert.", bAutoSubmit: "Schickt das Anmeldeformular selbst ab. Weniger sicher: Du prüfst vorher nicht, was eingetragen wurde.", browserConnections: "Von dir erlaubte Browser. „Entfernen“ löscht auch den Eintrag in den entsperrten Tresoren.",
     quickShortcut: "Aus jedem Programm suchen und kopieren.",
     accent: "",
     listDensity: "Kompakt zeigt mehr Einträge auf einmal.",
@@ -469,7 +469,7 @@ const de: SettingsStrings = {
     copyOnDoubleClick: 'Aus: Ein einfacher Klick kopiert ein Feld.',
     
     updateNow: "",
-    browserForget: 'Entfernt Verbindungen und „Alle erlauben“ der entsperrten Tresore. Erweiterungen fragen danach neu.',
+    browserForget: 'Vergisst alle verbundenen Browser und entfernt Verbindungen und „Alle erlauben“ aus den entsperrten Tresoren. Erweiterungen fragen danach neu.',
     support: 'Fragen, Probleme oder Ideen: das Support-Formular auf der Website.',
     legal: 'Ein kostenloses Hobbyprojekt, ohne Gewähr und nicht extern geprüft. Mach regelmäßig Sicherungskopien deiner Tresore.',
   },
@@ -498,7 +498,7 @@ const de: SettingsStrings = {
 
 const fr: SettingsStrings = {
   ui: {
-    noConnections: "Aucun navigateur n’est connecté à un coffre déverrouillé.", allowsAll: "Peut lire tous les identifiants sans demander",
+    noConnections: "Aucun navigateur n’est connecté.", connectedOn: "Connecté le {date}", allowsAll: "Peut lire tous les identifiants sans demander",
     planned: 'Prévu',
     plannedHint: 'Enregistré, mais la fonction n’existe pas encore',
     searchSettings: 'Rechercher un paramètre',
@@ -619,7 +619,7 @@ const fr: SettingsStrings = {
     ksSigner: 'Nom du signataire', ksFingerprint: 'Empreinte du certificat', ksGenerate: 'Générer un nouveau certificat',
   },
   hints: {
-    bFieldIcon: "La petite clé au bout d’un champ.", bFieldList: "Désactivé : la liste ne s’ouvre qu’avec le bouton ou Alt+Shift+L.", bAnimations: "Mouvements doux dans la liste et le popup, et halo sur les champs remplis.", bCopyTotp: "Pour les identifiants avec code : il va dans le presse-papiers, effacé après le délai réglé.", bAutoSubmit: "Envoie seul le formulaire de connexion. Moins sûr : vous ne vérifiez pas avant ce qui a été saisi.", browserConnections: "Connexions enregistrées dans les coffres déverrouillés.",
+    bFieldIcon: "La petite clé au bout d’un champ.", bFieldList: "Désactivé : la liste ne s’ouvre qu’avec le bouton ou Alt+Shift+L.", bAnimations: "Mouvements doux dans la liste et le popup, et halo sur les champs remplis.", bCopyTotp: "Pour les identifiants avec code : il va dans le presse-papiers, effacé après le délai réglé.", bAutoSubmit: "Envoie seul le formulaire de connexion. Moins sûr : vous ne vérifiez pas avant ce qui a été saisi.", browserConnections: "Navigateurs que vous avez autorisés. « Supprimer » retire aussi l’entrée des coffres déverrouillés.",
     quickShortcut: "Chercher et copier depuis n’importe quel programme.",
     accent: "",
     listDensity: "Compact affiche plus d’entrées à la fois.",
@@ -710,7 +710,7 @@ const fr: SettingsStrings = {
     copyOnDoubleClick: 'Désactivé : un simple clic copie un champ.',
     
     updateNow: "",
-    browserForget: 'Supprime les connexions et « Tout autoriser » des coffres déverrouillés. Les extensions redemandent.',
+    browserForget: 'Oublie tous les navigateurs connectés et supprime les connexions et « Tout autoriser » des coffres déverrouillés. Les extensions redemandent.',
     support: 'Questions, problèmes ou idées : le formulaire de support sur le site.',
     legal: 'Un projet personnel gratuit, sans garantie et sans audit externe. Sauvegarde régulièrement tes coffres.',
   },
@@ -739,7 +739,7 @@ const fr: SettingsStrings = {
 
 const es: SettingsStrings = {
   ui: {
-    noConnections: "Ningún navegador está conectado a una bóveda desbloqueada.", allowsAll: "Puede leer todos los accesos sin preguntar",
+    noConnections: "Ningún navegador está conectado.", connectedOn: "Conectado el {date}", allowsAll: "Puede leer todos los accesos sin preguntar",
     planned: 'Previsto',
     plannedHint: 'Se guarda, pero la función aún no existe',
     searchSettings: 'Buscar ajustes',
@@ -860,7 +860,7 @@ const es: SettingsStrings = {
     ksSigner: 'Nombre del firmante', ksFingerprint: 'Huella del certificado', ksGenerate: 'Generar nuevo certificado',
   },
   hints: {
-    bFieldIcon: "La pequeña llave al final de un campo.", bFieldList: "Desactivado: la lista solo se abre con el botón o Alt+Shift+L.", bAnimations: "Movimientos suaves en la lista y la ventana emergente, y brillo en los campos rellenados.", bCopyTotp: "Para accesos con código: va al portapapeles y se borra tras el tiempo configurado.", bAutoSubmit: "Envía solo el formulario de acceso. Menos seguro: no compruebas antes lo que se ha escrito.", browserConnections: "Conexiones guardadas en las bóvedas desbloqueadas.",
+    bFieldIcon: "La pequeña llave al final de un campo.", bFieldList: "Desactivado: la lista solo se abre con el botón o Alt+Shift+L.", bAnimations: "Movimientos suaves en la lista y la ventana emergente, y brillo en los campos rellenados.", bCopyTotp: "Para accesos con código: va al portapapeles y se borra tras el tiempo configurado.", bAutoSubmit: "Envía solo el formulario de acceso. Menos seguro: no compruebas antes lo que se ha escrito.", browserConnections: "Navegadores que has permitido. «Eliminar» también borra la entrada de las bóvedas desbloqueadas.",
     quickShortcut: "Buscar y copiar desde cualquier programa.",
     accent: "",
     listDensity: "Compacto muestra más entradas a la vez.",
@@ -951,7 +951,7 @@ const es: SettingsStrings = {
     copyOnDoubleClick: 'Desactivado: un clic copia un campo.',
     
     updateNow: "",
-    browserForget: 'Quita las conexiones y «Permitir todo» de las bóvedas desbloqueadas. Las extensiones vuelven a pedir.',
+    browserForget: 'Olvida todos los navegadores conectados y quita las conexiones y «Permitir todo» de las bóvedas desbloqueadas. Las extensiones vuelven a pedir.',
     support: 'Preguntas, problemas o ideas: el formulario de soporte en la web.',
     legal: 'Un proyecto personal gratuito, sin garantía y sin auditoría externa. Haz copias de seguridad de tus bóvedas con regularidad.',
   },

@@ -95,10 +95,7 @@ pub fn serialize(s: &Share, group: GroupId) -> String {
 }
 
 pub fn group_share(db: &Database, g: GroupId) -> Option<Share> {
-    match &db.group(g)?.custom_data.get(KEY)?.value {
-        Some(CustomDataValue::String(v)) => parse(v),
-        _ => None,
-    }
+    parse(&crate::vault::cd_text(db.group(g)?.custom_data.get(KEY))?)
 }
 
 pub fn set_group_share(db: &mut Database, g: GroupId, s: Option<&Share>) -> Result<(), String> {

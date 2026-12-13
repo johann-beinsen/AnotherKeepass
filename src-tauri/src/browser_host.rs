@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::broadcast;
 
 use crate::{
-    browser::{Ask, BrowserPrefs, Connection, Host, PageOptions},
+    browser::{Ask, BrowserPrefs, Connection, Host, PageOptions, known::Browsers},
     desktop,
     vault::{OpenVault, VaultDto, Vaults},
 };
@@ -44,15 +44,20 @@ pub struct AppHost {
     pending: Mutex<HashMap<u64, mpsc::Sender<Option<Value>>>>,
     next: AtomicU64,
     pub active: Mutex<Option<String>>,
+    known: Browsers,
 }
 
 impl AppHost {
     pub fn new(app: AppHandle) -> Self {
-        Self { app, pending: Mutex::default(), next: AtomicU64::new(1), active: Mutex::default() }
+        let file = desktop::config_path().map(|f| f.with_file_name("browsers.json"));
+        Self { app, pending: Mutex::default(), next: AtomicU64::new(1), active: Mutex::default(), known: Browsers::load(file) }
     }
 }
 
 impl Host for AppHost {
+    fn known_browsers(&self) -> Option<&Browsers> {
+        Some(&self.known)
+    }
     fn vaults(&self) -> &Vaults {
         self.app.state::<Vaults>().inner()
     }

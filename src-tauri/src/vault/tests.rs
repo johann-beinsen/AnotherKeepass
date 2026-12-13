@@ -615,3 +615,23 @@ fn key_change_that_cannot_be_verified_is_undone() {
     assert!(disk.iter_all_entries().any(|e| e.get_title() == Some("Later")));
     let _ = fs::remove_file(path);
 }
+
+/// KDBX stores custom data as text, but the library reads anything that looks like base64 back as
+/// binary (a browser key, "true", "card", "note" …). The app must still get the same text.
+#[test]
+fn custom_data_text_survives_reopen() {
+    use keepass::db::{CustomDataItem, CustomDataValue};
+    let values = ["true", "card", "note", "identity", "wifi", "login", "Yb0ojMqmkh5kT9dLzKhm1dS0vQ0m4S2yCrAx4Q7sGkM="];
+    let key = make_key(Some("pw"), None, None).unwrap();
+    let mut db = Database::with_config(new_config());
+    for (i, value) in values.iter().enumerate() {
+        let item = CustomDataItem { value: Some(CustomDataValue::String(value.to_string())), last_modification_time: None };
+        db.meta.custom_data.insert(format!("k{i}"), item);
+    }
+    let mut buf = Vec::new();
+    db.save(&mut buf, key.clone()).unwrap();
+    let again = Database::open(&mut buf.as_slice(), key).unwrap();
+    for (i, value) in values.iter().enumerate() {
+        assert_eq!(cd_text(again.meta.custom_data.get(&format!("k{i}"))).as_deref(), Some(*value));
+    }
+}

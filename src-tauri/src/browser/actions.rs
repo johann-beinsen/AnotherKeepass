@@ -15,10 +15,14 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
     let active = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let mut map = host.vaults().0.lock().map_err(|_| E_ASSOCIATION_FAILED)?;
     // the dialog suggests the same name to every browser: taking it over would cut off the other one
-    let taken =
-        |n: &str| map.values().any(|v| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{n}"))).is_some_and(|k| k != id_key));
+    let remembered = host.known_browsers().map(Browsers::all).unwrap_or_default();
+    let taken = |n: &str| {
+        remembered.iter().any(|b| b.name == n && b.key != id_key)
+            || map.values().any(|v| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{n}"))).is_some_and(|k| k != id_key))
+    };
     let name = if taken(&name) { (2..).map(|i| format!("{name} {i}")).find(|n| !taken(n)).unwrap_or(name) } else { name };
-    // one "yes" covers every vault that is open now
+    let trust = answer["trustAll"].as_bool() == Some(true);
+    // written into every vault that is open now (KeePass-compatible); the app's list covers the rest
     let mut hash = Err(E_DB_NOT_OPENED);
     for (vid, v) in map.iter_mut() {
         // one entry per browser: drop the one it had under an earlier name
@@ -28,7 +32,7 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
         }
         let cd = &mut v.db_mut().meta.custom_data;
         cd.insert(format!("{ASSOC_PREFIX}{name}"), cd_item(id_key.clone()));
-        if answer["trustAll"].as_bool() == Some(true) {
+        if trust {
             cd.insert(format!("{TRUST_PREFIX}{name}"), cd_item("true".into()));
         } else {
             cd.remove(&format!("{TRUST_PREFIX}{name}")); // a re-used name starts without it
@@ -44,12 +48,16 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
         }
     }
     let hash = hash?;
+    if let Some(known) = host.known_browsers() {
+        known.add(&name, &id_key, trust);
+    }
+    log::info!("browser connected: {name}");
     s.associated = true;
     Ok(params(&[("hash", json!(hash)), ("id", json!(name))]))
 }
 
 /// The name a browser is filed under in this vault, found by its key.
-fn name_of(db: &Database, key: &str) -> Option<String> {
+pub(super) fn name_of(db: &Database, key: &str) -> Option<String> {
     db.meta
         .custom_data
         .iter()
@@ -64,10 +72,28 @@ pub(super) fn test_associate(host: &dyn Host, s: &mut Session, p: &Value) -> Act
     // the key is what identifies the browser; the name it sends may be the one of another vault
     let named =
         p["id"].as_str().filter(|id| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() == Some(key));
-    let id = named.map(String::from).or_else(|| name_of(v.db(), key)).ok_or(E_ASSOCIATION_FAILED)?;
+    let in_vault = named.map(String::from).or_else(|| name_of(v.db(), key));
+    let (id, how) = match in_vault {
+        Some(id) => (Some(id), "recognised by the vault file"),
+        None => match known_browser(host, key) {
+            Some(b) => (Some(b.name), "recognised by the app's list"),
+            None => (None, "not recognised, it has to connect"),
+        },
+    };
+    note_browser(key, how);
+    let id = id.ok_or(E_ASSOCIATION_FAILED)?;
     s.associated = true;
     s.vaults.insert(vid.clone());
     Ok(params(&[("hash", json!(db_hash(v.db()))), ("id", json!(id))]))
+}
+
+/// Says in the log how a browser was (not) recognised, once per change; never its key.
+fn note_browser(key: &str, how: &'static str) {
+    static LAST: std::sync::Mutex<Option<HashMap<String, &'static str>>> = std::sync::Mutex::new(None);
+    let Ok(mut last) = LAST.lock() else { return };
+    if last.get_or_insert_with(HashMap::new).insert(key.to_string(), how) != Some(how) {
+        log::info!("browser {how}");
+    }
 }
 
 // ---- URL matching (rules after KeePassXC: scheme, port, host, subdomains, www, KP2A_URL)
@@ -198,7 +224,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
         let map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
         for vid in &vault_ids {
             let Some(v) = map.get(vid) else { continue };
-            let trust_all = trusted(v, &matching_ids(v, &keys));
+            let trust_all = trusted(host, v, &keys);
             let db = v.db();
             let bin = db.recycle_bin().map(|g| g.id());
             for e in db.iter_all_entries() {

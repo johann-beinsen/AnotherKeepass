@@ -453,10 +453,7 @@ fn keep_associations(path: &str, db: &Database) {
         .custom_data
         .iter()
         .filter(|(k, _)| k.starts_with("KPXC_BROWSER_"))
-        .filter_map(|(k, v)| match &v.value {
-            Some(keepass::db::CustomDataValue::String(s)) => Some((k.clone(), s.clone())),
-            _ => None,
-        })
+        .filter_map(|(k, v)| Some((k.clone(), crate::vault::cd_text(Some(v))?)))
         .collect();
     let mut acct = load_account(path);
     if acct.browser != assoc {

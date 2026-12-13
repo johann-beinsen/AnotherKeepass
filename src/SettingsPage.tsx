@@ -558,7 +558,7 @@ function SubRow({ label, summary, open, onToggle, children }: {
   );
 }
 
-/** The browsers connected to the open vaults, each with its own "disconnect". */
+/** The connected browsers (remembered by the app or stored in an open vault), each with its own "disconnect". */
 function Connections({ ts, t, disabled }: { ts: SettingsStrings; t: Strings; disabled: boolean }) {
   const [list, setList] = useState<BrowserConnection[]>([]);
   const load = () => { backend.browserConnections().then(setList).catch(() => setList([])); };
@@ -573,7 +573,11 @@ function Connections({ ts, t, disabled }: { ts: SettingsStrings; t: Strings; dis
       {list.map(c => (
         <div className="set-conn" key={c.name}>
           <Icon n="extension" />
-          <span className="set-conn-name">{c.name}{c.trusted && <small>{ts.ui.allowsAll}</small>}</span>
+          <span className="set-conn-name">
+            {c.name}
+            {c.added != null && <small>{ts.ui.connectedOn.replace('{date}', new Date(c.added * 1000).toLocaleDateString(document.documentElement.lang))}</small>}
+            {c.trusted && <small>{ts.ui.allowsAll}</small>}
+          </span>
           <button className="btn text" disabled={disabled} aria-label={`${t.remove}: ${c.name}`}
             onClick={() => backend.browserRemoveConnection(c.name).then(load)}>{t.remove}</button>
         </div>

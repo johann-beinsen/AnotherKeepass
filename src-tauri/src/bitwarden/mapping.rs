@@ -227,20 +227,14 @@ pub fn write_entry(e: &mut EntryMut<'_>, p: &Plain, mut meta: Meta) {
 }
 
 pub fn meta_of(e: &Entry) -> Option<Meta> {
-    match &e.custom_data.get(CD_BW)?.value {
-        Some(CustomDataValue::String(s)) => serde_json::from_str(s).ok(),
-        _ => None,
-    }
+    serde_json::from_str(&crate::vault::cd_text(e.custom_data.get(CD_BW))?).ok()
 }
 
 /// Entry → plain cipher (inverse of `write_entry`; also handles entries created in the UI).
 pub fn read_entry(e: &Entry) -> (Plain, Meta) {
     let meta = meta_of(e).unwrap_or_default();
     let get = |k: &str| e.get(k).unwrap_or_default().to_string();
-    let ui_type = match &e.custom_data.get(CD_TYPE).and_then(|c| c.value.clone()) {
-        Some(CustomDataValue::String(s)) => s.clone(),
-        _ => String::new(),
-    };
+    let ui_type = crate::vault::cd_text(e.custom_data.get(CD_TYPE)).unwrap_or_default();
     let kind = if meta.kind != 0 {
         meta.kind
     } else {

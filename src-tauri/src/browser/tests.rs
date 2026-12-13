@@ -377,7 +377,10 @@ fn page_options_and_connections() {
 
     let id_key = B64.encode(SecretKey::generate(&mut OsRng).public_key().as_bytes());
     assert_eq!(c.call(&host, &mut s, "associate", json!({ "key": client_pk, "idKey": id_key }))["success"], "true");
-    assert_eq!(connections(&host), vec![Connection { name: "test-browser".into(), vaults: vec![vid.clone()], trusted: false }]);
+    assert_eq!(
+        connections(&host),
+        vec![Connection { name: "test-browser".into(), vaults: vec![vid.clone()], trusted: false, added: None }]
+    );
     remove_connection(&host, "test-browser");
     assert!(connections(&host).is_empty());
 
@@ -541,4 +544,148 @@ fn card_expiry_formats() {
     assert_eq!(expiry("1127"), Some(("11".into(), "2027".into())));
     assert_eq!(expiry("13/27"), None);
     assert_eq!(expiry(""), None);
+}
+
+/// The same vault as it comes back after closing: saved and read again.
+fn reopen(vaults: &Vaults, id: &str) {
+    let key = keepass::DatabaseKey::new().with_password("pw");
+    let mut map = vaults.0.lock().unwrap();
+    let db = map.get_mut(id).unwrap().db_mut();
+    let mut buf = Vec::new();
+    db.save(&mut buf, key.clone()).unwrap();
+    *db = Database::open(&mut buf.as_slice(), key).unwrap();
+}
+
+/// Pairs a browser with `id_key` (the protocol's encryption is covered elsewhere).
+fn pair_with(host: &dyn Host, id_key: &str) -> Session {
+    let mut s = Session { client: Some(SecretKey::generate(&mut OsRng).public_key()), client_b64: "k".into(), ..Session::default() };
+    associate(host, &mut s, &json!({ "key": "k", "idKey": id_key })).unwrap();
+    s
+}
+
+fn browser_key() -> String {
+    B64.encode(SecretKey::generate(&mut OsRng).public_key().as_bytes())
+}
+
+/// A real browser key is base64: after reopening the vault the browser must still be connected,
+/// also with "allow all".
+#[test]
+fn connection_survives_reopening_the_vault() {
+    let (vaults, vid) = test_vault();
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: true };
+    let key = browser_key();
+    pair_with(&host, &key);
+    let keys = vec![("test-browser".to_string(), key.clone())];
+    trust_connection(&host, std::slice::from_ref(&vid), &keys);
+    reopen(&host.vaults, &vid);
+    let found = test_associate(&host, &mut Session::default(), &json!({ "id": "test-browser", "key": key })).unwrap();
+    assert_eq!(found["id"], "test-browser");
+    assert_eq!(associated_vaults(&host, &keys), vec![vid.clone()]);
+    assert!(trusted(&host, &host.vaults.0.lock().unwrap()[&vid], &keys));
+}
+
+/// A test host that remembers browsers, like the app does.
+struct KnownHost(TestHost, Browsers);
+
+impl Host for KnownHost {
+    fn known_browsers(&self) -> Option<&Browsers> {
+        Some(&self.1)
+    }
+    fn vaults(&self) -> &Vaults {
+        self.0.vaults()
+    }
+    fn prefs(&self) -> BrowserPrefs {
+        self.0.prefs()
+    }
+    fn active_vault(&self) -> Option<String> {
+        None
+    }
+    fn ask(&self, ask: Ask) -> Option<Value> {
+        match ask {
+            Ask::Associate { .. } => Some(json!({ "name": "test-browser", "trustAll": true })),
+            other => self.0.ask(other),
+        }
+    }
+    fn vault_changed(&self, _dto: VaultDto) {}
+    fn lock_all(&self) {}
+    fn show_window(&self) {}
+}
+
+/// One "yes" is remembered by the app: it holds for a vault opened later, until disconnected.
+#[test]
+fn app_remembers_the_browser_for_later_vaults() {
+    let (vaults, first) = test_vault();
+    let host = KnownHost(
+        TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: false },
+        Browsers::default(),
+    );
+    let key = browser_key();
+    pair_with(&host, &key);
+    // the first vault is closed, another one is opened afterwards
+    let (other, second) = test_vault();
+    let later = other.0.lock().unwrap().remove(&second).unwrap();
+    {
+        let mut map = host.0.vaults.0.lock().unwrap();
+        map.remove(&first);
+        map.insert(second.clone(), later);
+    }
+    let keys = vec![("test-browser".to_string(), key.clone())];
+    let found = test_associate(&host, &mut Session::default(), &json!({ "id": "", "key": key })).unwrap();
+    assert_eq!(found["id"], "test-browser");
+    assert_eq!(associated_vaults(&host, &keys), vec![second.clone()]);
+    assert!(trusted(&host, &host.0.vaults.0.lock().unwrap()[&second], &keys), "\"allow all\" holds there too");
+    assert!(connections(&host).iter().any(|c| c.name == "test-browser" && c.trusted && c.added.is_some()));
+
+    remove_connection(&host, "test-browser");
+    assert!(connections(&host).is_empty());
+    assert!(test_associate(&host, &mut Session::default(), &json!({ "id": "test-browser", "key": key })).is_err());
+}
+
+/// Disconnecting also removes the entry the same browser has under an older name in a vault.
+#[test]
+fn disconnect_removes_older_names_of_the_browser() {
+    let (vaults, vid) = test_vault();
+    let host = KnownHost(TestHost { vaults, prefs: BrowserPrefs::default(), answer_access: false }, Browsers::default());
+    let key = browser_key();
+    pair_with(&host, &key);
+    host.0
+        .vaults
+        .0
+        .lock()
+        .unwrap()
+        .get_mut(&vid)
+        .unwrap()
+        .db_mut()
+        .meta
+        .custom_data
+        .insert("KPXC_BROWSER_old name".into(), cd_item(key.clone()));
+    remove_connection(&host, "test-browser");
+    assert!(test_associate(&host, &mut Session::default(), &json!({ "id": "old name", "key": key })).is_err());
+}
+
+#[test]
+fn saving_with_a_changed_file_keeps_connections() {
+    let (vaults, vid) = test_vault();
+    let host = TestHost { vaults, prefs: BrowserPrefs::default(), answer_access: true };
+    let key = browser_key();
+    pair_with(&host, &key);
+    let map = host.vaults.0.lock().unwrap();
+    // the other side of the merge: the file as it was before this browser connected
+    let mut merged = map[&vid].db().clone();
+    merged.meta.custom_data.clear();
+    keep_connections(map[&vid].db(), &mut merged);
+    assert_eq!(cd_string(merged.meta.custom_data.get("KPXC_BROWSER_test-browser")).as_deref(), Some(key.as_str()));
+}
+
+#[cfg(windows)]
+#[test]
+fn browser_list_is_sealed_and_reloads() {
+    let file = std::env::temp_dir().join(format!("akp-browsers-{}.json", Uuid::new_v4()));
+    let list = Browsers::load(Some(file.clone()));
+    list.add("chrome", "c2VjcmV0LWtleQ==", false);
+    let raw = std::fs::read(&file).unwrap();
+    assert!(!String::from_utf8_lossy(&raw).contains("c2VjcmV0LWtleQ=="), "not in the clear");
+    let again = Browsers::load(Some(file.clone()));
+    assert_eq!(again.find("c2VjcmV0LWtleQ==").map(|b| b.name), Some("chrome".into()));
+    let _ = std::fs::remove_file(file);
 }

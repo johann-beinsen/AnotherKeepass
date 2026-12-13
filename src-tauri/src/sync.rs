@@ -31,10 +31,7 @@ struct Pair {
 }
 
 fn cd(db: &Database, key: &str) -> Option<String> {
-    match &db.meta.custom_data.get(key)?.value {
-        Some(CustomDataValue::String(s)) => Some(s.clone()),
-        _ => None,
-    }
+    crate::vault::cd_text(db.meta.custom_data.get(key))
 }
 
 fn set_cd(db: &mut Database, key: &str, value: Option<String>) {

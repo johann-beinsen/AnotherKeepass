@@ -208,7 +208,7 @@ pub(super) fn get_item(host: &dyn Host, s: &mut Session, p: &Value, kind: Kind) 
         if kind_of(&e) != Some(kind) || in_trash(v.db(), e.parent().id()) {
             return Err(E_NO_VALID_UUID);
         }
-        let ask = !host.prefs().no_access_confirm && !trusted(v, &matching_ids(v, &keys));
+        let ask = !host.prefs().no_access_confirm && !trusted(host, v, &keys);
         (vid, e.get_title().unwrap_or_default().to_string(), ask)
     };
     if ask {

@@ -38,6 +38,16 @@ pub use yubikey::*;
 const CD_TYPE: &str = "AnotherKeepass.Type";
 const CD_KINDS: &str = "AnotherKeepass.Kinds";
 
+/// The text of a custom-data value. KDBX stores only text, but keepass 0.17 reads every value
+/// that happens to be valid base64 back as `Binary` ("card", "note", "true", a browser key …).
+/// Encoding it again gives the exact text from the file: the decoder accepts only canonical base64.
+pub(crate) fn cd_text(item: Option<&keepass::db::CustomDataItem>) -> Option<String> {
+    match item?.value.as_ref()? {
+        keepass::db::CustomDataValue::String(s) => Some(s.clone()),
+        keepass::db::CustomDataValue::Binary(b) => Some(B64.encode(b)),
+    }
+}
+
 pub struct OpenVault {
     path: PathBuf,
     db: Database,
@@ -344,6 +354,7 @@ fn write_file(path: &Path, db: &Database, key: DatabaseKey) -> R<()> {
         let mut f = fs::File::open(path).map_err(|e| format!("conflict:{e}"))?;
         let mut ext = Database::open(&mut f, key.clone()).map_err(|e| format!("conflict:{e}"))?;
         ext.merge(db).map_err(|e| format!("conflict:{e}"))?;
+        crate::browser::keep_connections(db, &mut ext);
         log::info!("save: file changed on disk, merged both versions");
         merged = Some(ext);
     }
@@ -370,6 +381,7 @@ fn recover_unsaved(v: &mut OpenVault) -> bool {
         let mut f = fs::File::open(&rescue).map_err(|e| format!("io:{e}"))?;
         let saved = Database::open(&mut f, v.key.clone()).map_err(|e| format!("open:{e}"))?;
         v.db.merge(&saved).map_err(|e| format!("merge:{e:?}"))?;
+        crate::browser::keep_connections(&saved, &mut v.db);
         stamp(&v.path);
         write_db(v)
     })();
@@ -451,10 +463,7 @@ fn dto(id: &str, v: &OpenVault) -> VaultDto {
                 .custom_data
                 .iter()
                 .filter(|(k, _)| k.starts_with("AnotherKeepass."))
-                .filter_map(|(k, item)| match &item.value {
-                    Some(keepass::db::CustomDataValue::String(s)) => Some((k.clone(), s.clone())),
-                    _ => None,
-                })
+                .filter_map(|(k, item)| Some((k.clone(), cd_text(Some(item))?)))
                 .collect();
             ItemDto {
                 icon: e.custom_icon().map(|i| i.id().to_string()),

@@ -52,7 +52,7 @@ export interface ItemInput {
 }
 export interface ImportInput { path: string[]; item: ItemInput }
 export interface Health { vault: string; id: string; bits: number; weak: boolean; reused: number; ageDays: number; old: boolean; expired: boolean }
-export type BrowserConnection = { name: string; vaults: string[]; trusted: boolean };
+export type BrowserConnection = { name: string; vaults: string[]; trusted: boolean; added: number | null };
 
 /** KeeAgent settings of an entry (same file KeePassXC uses) */
 export interface KeeAgent { allow: boolean; addAtOpen: boolean; removeAtClose: boolean; confirm: boolean; lifetime: number; attachment: string }
@@ -471,7 +471,7 @@ const demo: Backend = {
   },
   browserAnswer: async () => {},
   browserForget: async () => 0,
-  browserConnections: async () => [{ name: 'chrome-laptop', vaults: ['demo'], trusted: false }],
+  browserConnections: async () => [{ name: 'chrome-laptop', vaults: ['demo'], trusted: false, added: 1797000000 }],
   browserRemoveConnection: async () => {},
   browserSetActive: async () => {},
   trayState: async () => {},
