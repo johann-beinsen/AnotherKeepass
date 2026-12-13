@@ -34,6 +34,7 @@ The thing computers do best is storing information. You shouldn't have to rememb
 Features
 - Fill in a login from the list under the sign-in field, or press Alt+Shift+L.
 - Offer to save new logins and changed passwords after you sign in or sign up.
+- See on the toolbar icon how many logins fit the page you are on.
 - Generate a strong password on sign-up and password change forms.
 - Fill in two-factor codes, payment cards and addresses.
 - Use passkeys stored in your vault.
@@ -69,6 +70,7 @@ Computer können Informationen am besten speichern. Du musst dir deine Passwört
 Funktionen
 - Login aus der Liste unter dem Anmeldefeld wählen oder Alt+Shift+L drücken.
 - Nach Anmeldung oder Registrierung anbieten, neue Logins und geänderte Passwörter zu speichern.
+- Am Symbol sehen, wie viele Logins zur offenen Seite passen.
 - Bei Registrierung und Passwortänderung ein starkes Passwort aus dem Generator einsetzen.
 - Zwei-Faktor-Codes, Zahlungskarten und Adressen ausfüllen.
 - Passkeys aus deinem Tresor verwenden.

@@ -69,7 +69,10 @@ node src/listGroups.check.ts
 cd src-tauri && cargo test --lib
 ```
 
-Own browser extension: `npm run extension` builds `extension/dist/chrome` and
+Own browser extension: install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd)
+(Chrome, Edge, Brave and other Chromium browsers; the Firefox listing follows).
+
+To build it yourself, `npm run extension` builds `extension/dist/chrome` and
 `extension/dist/firefox` (load unpacked) plus one zip per browser for the stores and the
 source package for addons.mozilla.org, with the version from `package.json`. Store texts and
 privacy answers are in `extension/store/LISTING.md`; `node scripts/store-images.mjs` makes the
@@ -77,8 +80,7 @@ store images.
 
 Browser integration: the extension connects to the app over a local WebSocket
 (`127.0.0.1:47811–47813`), no native messaging and no registry entries. Switch it on under
-Settings > Browser and filling. The KeePassXC-Browser extension is not supported (up to 0.6 it
-worked through native messaging; the app removes its old manifests at start).
+Settings > Browser and filling.
 
 KeePassXC compatibility in both directions (needs `keepassxc-cli`; CI runs it on Linux):
 
@@ -119,13 +121,12 @@ No new features until 1.0, only fixes, checks and shipping. In this order:
 1. **CI green again:** a Clippy error that only shows on Linux
    (`src-tauri/src/vault/yubikey.rs`) and six `cargo audit` advisories in dependencies. Until
    it is green, the KeePassXC check in CI does not run either.
-2. **0.7.0-beta.1:** the unreleased changes drop KeePassXC-Browser, so they go out as a beta
-   first, not as a regular update.
+2. **0.7.0-beta.1:** the changes to the browser extension go out as a beta first, not as a
+   regular update.
 3. **YubiKey:** done. Setting it up and removing it in Settings > Security works on real
    hardware (tested with 0.7.0-beta.1).
-4. **Extension in the stores:** submit it to the Chrome Web Store and addons.mozilla.org, then
-   link the listings from the app, the website and this README, and tell former
-   KeePassXC-Browser users once in the app.
+4. **Extension in the stores:** the Chrome Web Store listing is live and linked from the app, the
+   website and this README. Open: the Firefox listing on addons.mozilla.org.
 5. **0.7.0** once the listings are live.
 6. **Windows distribution:** the exe installer stays (the in-app updater only works there, and
    not everyone can use the Store). The unsigned MSIX goes to the Store only, not into the

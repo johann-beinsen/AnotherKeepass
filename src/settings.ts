@@ -129,7 +129,7 @@ export type Setting =
   | ({ key: PrefKey; type: 'select'; options: string[] } & Common)
   | { key: 'sshStatus' | 'sshAuthSockCurrent' | 'skProviderCurrent' | 'ksFingerprint'; type: 'info'; value: string; platform?: Platform; advanced?: boolean }
   | { key: 'browserConnections'; type: 'connections'; advanced?: boolean; dependsOn?: PrefKey }
-  | { key: 'reset' | 'import' | 'export' | 'updateNow' | 'support' | 'legal' | 'browserForget' | 'layoutReset' | 'ksGenerate' | 'bwConnect' | 'vwConnect'; type: 'action'; planned?: boolean; wip?: boolean; advanced?: boolean; dependsOn?: PrefKey };
+  | { key: 'reset' | 'import' | 'export' | 'updateNow' | 'support' | 'legal' | 'browserForget' | 'layoutReset' | 'ksGenerate' | 'bwConnect' | 'vwConnect' | 'browserStore'; type: 'action'; planned?: boolean; wip?: boolean; advanced?: boolean; dependsOn?: PrefKey };
 
 export type Platform = 'windows' | 'linux-mac';
 /** `own`: a group of its own on the section's page, although its options depend on a switch above */
@@ -249,6 +249,7 @@ export const SECTIONS: Section[] = [
       {
         id: 'browserGeneral', items: [
           { key: 'browserEnabled', type: 'toggle' },
+          { key: 'browserStore', type: 'action' },
           { key: 'bUnlock', type: 'toggle', dependsOn: 'browserEnabled' },
         ],
       },

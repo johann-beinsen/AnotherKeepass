@@ -3,6 +3,8 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 
 // Desktop: hand URLs to the system browser. Browser preview: new tab.
 const inTauri = '__TAURI_INTERNALS__' in window;
+/** Our browser extension (Chrome, Edge and other Chromium browsers). */
+export const EXTENSION_STORE = 'https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd';
 // set from the settings ("minimize window when opening a URL")
 export const openOptions = { minimize: false };
 export const openExternal = async (url: string) => {

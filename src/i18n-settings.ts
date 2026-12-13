@@ -84,6 +84,7 @@ const en = {
     updateNow: "Check for updates",
     support: 'Help and support',
     legal: 'Free and without warranty',
+    browserStore: 'Get the browser extension',
     browserForget: 'Disconnect all browsers',
     bwConnect: 'Connect Bitwarden account', vwConnect: 'Connect Vaultwarden server (self-hosted)',
     lang: "Language", theme: "Theme",
@@ -226,6 +227,7 @@ const en = {
     copyOnDoubleClick: 'Off: a single click copies a field.',
     
     updateNow: "",
+    browserStore: 'Chrome Web Store: for Chrome, Edge, Brave and other Chromium browsers.',
     browserForget: 'Forgets every connected browser and removes the pairings and “allow all” from the unlocked vaults. Extensions ask again.',
     support: 'Questions, problems or ideas: the support form on the website.',
     legal: 'A free hobby project, without warranty and not externally audited. Back up your vaults regularly.',
@@ -327,6 +329,7 @@ const de: SettingsStrings = {
     updateNow: "Nach Updates suchen",
     support: 'Hilfe und Support',
     legal: 'Kostenlos und ohne Gewähr',
+    browserStore: 'Browser-Erweiterung holen',
     browserForget: 'Alle Browser-Verbindungen trennen',
     bwConnect: 'Bitwarden-Konto verbinden', vwConnect: 'Vaultwarden-Server verbinden (selbst gehostet)',
     lang: "Sprache", theme: "Design",
@@ -469,6 +472,7 @@ const de: SettingsStrings = {
     copyOnDoubleClick: 'Aus: Ein einfacher Klick kopiert ein Feld.',
     
     updateNow: "",
+    browserStore: 'Chrome Web Store: für Chrome, Edge, Brave und andere Chromium-Browser.',
     browserForget: 'Vergisst alle verbundenen Browser und entfernt Verbindungen und „Alle erlauben“ aus den entsperrten Tresoren. Erweiterungen fragen danach neu.',
     support: 'Fragen, Probleme oder Ideen: das Support-Formular auf der Website.',
     legal: 'Ein kostenloses Hobbyprojekt, ohne Gewähr und nicht extern geprüft. Mach regelmäßig Sicherungskopien deiner Tresore.',
@@ -568,6 +572,7 @@ const fr: SettingsStrings = {
     updateNow: "Rechercher des mises à jour",
     support: 'Aide et support',
     legal: 'Gratuit et sans garantie',
+    browserStore: 'Obtenir l’extension de navigateur',
     browserForget: 'Déconnecter tous les navigateurs',
     bwConnect: 'Connecter un compte Bitwarden', vwConnect: 'Connecter un serveur Vaultwarden (auto-hébergé)',
     lang: "Langue", theme: "Thème",
@@ -710,6 +715,7 @@ const fr: SettingsStrings = {
     copyOnDoubleClick: 'Désactivé : un simple clic copie un champ.',
     
     updateNow: "",
+    browserStore: 'Chrome Web Store : pour Chrome, Edge, Brave et les autres navigateurs Chromium.',
     browserForget: 'Oublie tous les navigateurs connectés et supprime les connexions et « Tout autoriser » des coffres déverrouillés. Les extensions redemandent.',
     support: 'Questions, problèmes ou idées : le formulaire de support sur le site.',
     legal: 'Un projet personnel gratuit, sans garantie et sans audit externe. Sauvegarde régulièrement tes coffres.',
@@ -809,6 +815,7 @@ const es: SettingsStrings = {
     updateNow: "Buscar actualizaciones",
     support: 'Ayuda y soporte',
     legal: 'Gratis y sin garantía',
+    browserStore: 'Obtener la extensión del navegador',
     browserForget: 'Desconectar todos los navegadores',
     bwConnect: 'Conectar cuenta de Bitwarden', vwConnect: 'Conectar servidor Vaultwarden (autoalojado)',
     lang: "Idioma", theme: "Tema",
@@ -951,6 +958,7 @@ const es: SettingsStrings = {
     copyOnDoubleClick: 'Desactivado: un clic copia un campo.',
     
     updateNow: "",
+    browserStore: 'Chrome Web Store: para Chrome, Edge, Brave y otros navegadores Chromium.',
     browserForget: 'Olvida todos los navegadores conectados y quita las conexiones y «Permitir todo» de las bóvedas desbloqueadas. Las extensiones vuelven a pedir.',
     support: 'Preguntas, problemas o ideas: el formulario de soporte en la web.',
     legal: 'Un proyecto personal gratuito, sin garantía y sin auditoría externa. Haz copias de seguridad de tus bóvedas con regularidad.',

@@ -42,7 +42,7 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 | `bitwarden/` | Vaultwarden: `crypto.rs` keys and EncStrings, `api.rs` HTTP, `mapping.rs` cipher ↔ entry |
 | `sync.rs` | Two-way sync of a `.kdbx` and an account |
 | `browser/` | Protocol with the own extension: `mod.rs` session and dispatch, `actions.rs` logins/save/TOTP, `items.rs` cards/addresses/copy, `webauthn.rs` passkeys |
-| `browser_ws.rs`, `browser_host.rs` | WebSocket server for the extension; the app side of the protocol (dialogs, clipboard, lock notes) and the removal of old native-messaging manifests |
+| `browser_ws.rs`, `browser_host.rs` | WebSocket server for the extension; the app side of the protocol (dialogs, clipboard, lock notes) |
 | `browser_ws.rs` | Local WebSocket for the own extension: same protocol, only browser-extension origins |
 | `passkeys.rs` | WebAuthn software authenticator (signing, attestation) |
 | `autotype.rs`, `quick.rs` | Auto-Type and the quick-access window |
@@ -85,7 +85,7 @@ writes the file (`write_db`); for an account, only the changed items go to the s
 
 Manifest V3 for Chrome, Edge and Firefox, TypeScript, built with `npm run extension` into
 `extension/dist/chrome` and `extension/dist/firefox`. `link.ts` speaks the protocol of
-`browser/` (NaCl boxes, tweetnacl; it began as the KeePassXC-Browser protocol) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
+`browser/` (NaCl boxes, tweetnacl) to `browser_ws.rs`; pairings are kept per vault in `storage.local`. It
 needs no registry entries, which is why it works the same in the Microsoft Store version.
 
 - `popup.ts`: state, logins of the page, fill (`scripting.executeScript`), copy (through the

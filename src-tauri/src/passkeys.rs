@@ -1,4 +1,4 @@
-//! Passkeys (WebAuthn) for the KeePassXC-Browser extension. We act as a software authenticator:
+//! Passkeys (WebAuthn) for the browser extension. We act as a software authenticator:
 //! the extension forwards navigator.credentials.create/get, we build the WebAuthn response.
 //! Storage is KeePassXC's: KPEX_PASSKEY_* strings on the entry (private key as PKCS#8 PEM),
 //! so passkeys move freely between AnotherKeepass and KeePassXC.

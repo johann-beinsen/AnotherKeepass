@@ -88,7 +88,7 @@
 <pre><code>chmod +x AnotherKeepass_*.AppImage
 ./AnotherKeepass_*.AppImage</code></pre>
         <p>Nur das AppImage aktualisiert sich selbst. Bei <code>.deb</code>, <code>.rpm</code> und Flatpak meldet die App eine neue Version, installiert wird sie über die neue Datei von der Download-Seite.</p>
-        <div class="note"><p>Die Linux-Version baut, ist aber noch kaum getestet. Windows Hello und andere reine Windows-Optionen sind ausgeblendet. Die Fenstererkennung für Auto-Type braucht <code>xdotool</code> und funktioniert nur unter X11, nicht unter Wayland. Das Sperren bei Bildschirmsperre nutzt <code>dbus-monitor</code>. Die Browser-Verbindung schreibt die Manifeste für Chrome, Chromium, Brave, Vivaldi, Edge und Firefox selbst.</p></div>
+        <div class="note"><p>Die Linux-Version baut, ist aber noch kaum getestet. Windows Hello und andere reine Windows-Optionen sind ausgeblendet. Die Fenstererkennung für Auto-Type braucht <code>xdotool</code> und funktioniert nur unter X11, nicht unter Wayland. Das Sperren bei Bildschirmsperre nutzt <code>dbus-monitor</code>.</p></div>
       </section>
 
       <section id="updates">
@@ -141,11 +141,10 @@
         <h2>Browser verbinden</h2>
         <p>Die AnotherKeepass-Erweiterung für Chrome, Edge und Firefox füllt Logins, Karten, Adressen und Codes aus, speichert neue Logins und liefert Passkeys. Sie spricht nur mit der App auf deinem Computer, über einen lokalen Port, und braucht keine Einträge in der Registry.</p>
         <ol>
-          <li>Installiere die Erweiterung in deinem Browser (Chrome Web Store, Edge Add-ons oder Firefox Add-ons).</li>
+          <li>Installiere die Erweiterung aus dem <a href="https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd">Chrome Web Store</a> (Chrome, Edge, Brave und andere Chromium-Browser). Der Eintrag für Firefox folgt.</li>
           <li>Schalte in AnotherKeepass unter Einstellungen → Browser und Ausfüllen <strong>Mit dem Browser verbinden</strong> ein.</li>
           <li>Klicke in der Erweiterung auf <strong>Verbinden</strong> und bestätige die Anfrage in AnotherKeepass. Jeder Browser braucht diese Bestätigung einmal.</li>
         </ol>
-        <div class="note"><p>Die Erweiterung <strong>KeePassXC-Browser</strong> wird nicht mehr unterstützt. Ihre Einträge in der Registry bzw. in den Browser-Ordnern entfernt AnotherKeepass beim nächsten Start selbst und stellt die von KeePassXC wieder her.</p></div>
       </section>
 
       <section id="umziehen">

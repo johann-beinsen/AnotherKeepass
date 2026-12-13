@@ -156,8 +156,6 @@ pub fn run() {
             {
                 log::warn!("{e}");
             }
-            // versions up to 0.6 registered native-messaging manifests for KeePassXC-Browser
-            std::thread::spawn(browser_host::remove_old_manifests);
             desktop::create_tray(handle, &prefs)?;
             for p in autotype::register_shortcuts(handle, &prefs.at_shortcut, &prefs.quick_shortcut) {
                 log::warn!("{p}");
