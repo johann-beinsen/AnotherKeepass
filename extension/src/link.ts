@@ -166,6 +166,13 @@ export class Link {
     return Array.isArray(r.entries) ? r.entries as Login[] : null;
   }
 
+  /** How many logins fit a page, for the icon; no passwords, no question in the app. 0 if the
+   *  app is too old to answer. */
+  async count(url: string): Promise<number> {
+    const r = await this.call('akp-count-logins', { url, keys: await keys() });
+    return typeof r.count === 'number' ? r.count : 0;
+  }
+
   /** A fresh random password from the app. */
   async generate(): Promise<string | null> {
     const r = await this.call('generate-password');

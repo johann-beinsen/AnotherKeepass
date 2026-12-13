@@ -200,7 +200,18 @@ pub(super) fn entry_json(e: &Entry, group: &str, expired: bool) -> Value {
     o
 }
 
-pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
+/// (vault, entry, score, permission: Some(true)=allowed Some(false)=denied None=ask)
+type Found = Vec<(String, EntryId, u32, Option<bool>)>;
+
+struct Lookup {
+    page: Site,
+    vault_ids: Vec<String>,
+    keys: Vec<(String, String)>,
+    found: Found,
+}
+
+/// The vaults and entries a page's address matches, for the list and for the count.
+fn find_logins(host: &dyn Host, s: &Session, p: &Value) -> Result<Lookup, u32> {
     if !s.associated {
         return Err(E_ASSOCIATION_FAILED);
     }
@@ -218,8 +229,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
     }
 
     let now = Times::now();
-    // (vault, entry, score, permission: Some(true)=allowed Some(false)=denied None=ask)
-    let mut found: Vec<(String, EntryId, u32, Option<bool>)> = Vec::new();
+    let mut found = Found::new();
     {
         let map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
         for vid in &vault_ids {
@@ -261,6 +271,30 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
             }
         }
     }
+    Ok(Lookup { page, vault_ids, keys, found })
+}
+
+/// Keeps the matches the list shows: not denied, and only the best ones if the user wants that.
+fn best_first(found: &mut Found, best_match: bool) {
+    found.sort_by_key(|f| std::cmp::Reverse(f.2));
+    if best_match && let Some(top) = found.first().map(|f| f.2) {
+        found.retain(|f| f.2 == top);
+    }
+}
+
+/// Own extension, for the number on its toolbar icon: how many logins fit the page. Hands out
+/// nothing else, asks nothing and does not count the entries as used.
+pub(super) fn count_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
+    let mut found = find_logins(host, s, p)?.found;
+    found.retain(|f| f.3 != Some(false));
+    best_first(&mut found, host.prefs().best_match);
+    Ok(params(&[("count", json!(found.len()))]))
+}
+
+pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
+    let Lookup { page, vault_ids, keys, mut found } = find_logins(host, s, p)?;
+    let prefs = host.prefs();
+    let now = Times::now();
     if found.is_empty() {
         return Err(E_NO_LOGINS);
     }
@@ -316,11 +350,7 @@ pub(super) fn get_logins(host: &dyn Host, s: &mut Session, p: &Value) -> ActionR
     if found.is_empty() {
         return Err(E_ALL_DENIED);
     }
-    found.sort_by_key(|f| std::cmp::Reverse(f.2));
-    if prefs.best_match {
-        let top = found[0].2;
-        found.retain(|f| f.2 == top);
-    }
+    best_first(&mut found, prefs.best_match);
     let mut map = host.vaults().0.lock().map_err(|_| E_NO_LOGINS)?;
     for (vid, id, _, _) in &found {
         if let Some(v) = map.get_mut(vid) {

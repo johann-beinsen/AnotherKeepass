@@ -58,7 +58,15 @@ fn answer(mut stream: TcpStream, state: &str) -> Option<Result<String, String>> 
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut buf = [0u8; 8192];
-    let n = stream.read(&mut buf).ok()?;
+    // read the whole request: one read may return only its first piece, and closing with data
+    // still unread can cost the browser our answer
+    let mut n = 0;
+    while n < buf.len() && !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
+        match stream.read(&mut buf[n..]) {
+            Ok(0) | Err(_) => break,
+            Ok(more) => n += more,
+        }
+    }
     let head = String::from_utf8_lossy(&buf[..n]);
     let target = head.lines().next()?.split_whitespace().nth(1)?.to_string();
     let result = parse(&target, state);
@@ -116,6 +124,22 @@ mod tests {
         };
         assert!(send("/?code=evil&state=wrong").starts_with("HTTP/1.1 404"));
         assert!(send("/?code=good&state=st_identifier%3Dx").starts_with("HTTP/1.1 200"));
+        assert_eq!(t.join().unwrap(), Ok("good".into()));
+    }
+
+    /// A request may arrive in pieces: the listener waits for all of it.
+    #[test]
+    fn listener_reads_a_request_sent_in_pieces() {
+        let (l, port) = listen().unwrap();
+        let t = std::thread::spawn(move || wait_for_code(&l, "s1"));
+        let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        for piece in ["GET ", "/?code=good&state=s1", " HTTP/1.1\r\n", "Host: localhost\r\n\r\n"] {
+            s.write_all(piece.as_bytes()).unwrap();
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        let mut out = String::new();
+        let _ = s.read_to_string(&mut out);
+        assert!(out.starts_with("HTTP/1.1 200"), "{out}");
         assert_eq!(t.join().unwrap(), Ok("good".into()));
     }
 }

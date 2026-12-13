@@ -82,13 +82,54 @@ async function isOff(sender: Sender): Promise<boolean> {
 async function setSite(host: string, off: boolean) {
   const rest = (await offSites()).filter(h => h !== host);
   await chrome.storage.local.set({ offSites: off ? [...rest, host] : rest });
+  await badgeActiveTabs();
 }
+
+// ---------------------------------------------------------------- number of logins on the icon
+
+/** the latest request per tab: an older, slower answer must not overwrite a newer one */
+const badgeRun = new Map<number, number>();
+
+async function badge(tabId: number, url: string | undefined): Promise<void> {
+  const run = (badgeRun.get(tabId) ?? 0) + 1;
+  badgeRun.set(tabId, run);
+  let count = 0;
+  if (url?.startsWith('http') && !(await offSites()).includes(hostOf(url)) && (await link.state()) === 'ready') {
+    count = await link.count(url);
+  }
+  if (badgeRun.get(tabId) !== run) return;
+  // the tab may be gone by now
+  await chrome.action.setBadgeText({ tabId, text: count ? (count > 99 ? '99+' : String(count)) : '' }).catch(() => {});
+}
+
+async function badgeActiveTabs(): Promise<void> {
+  for (const tab of await chrome.tabs.query({ active: true })) {
+    if (tab.id) await badge(tab.id, tab.url);
+  }
+}
+
+async function clearBadges(): Promise<void> {
+  for (const tab of await chrome.tabs.query({})) {
+    if (!tab.id) continue;
+    badgeRun.set(tab.id, (badgeRun.get(tab.id) ?? 0) + 1);
+    chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+  }
+}
+
+chrome.action.setBadgeBackgroundColor({ color: '#8f4c21' }).catch(() => {});
+chrome.action.setBadgeTextColor({ color: '#ffffff' }).catch(() => {});
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status === 'complete' || info.url) badge(tabId, tab.url).catch(() => {});
+});
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  chrome.tabs.get(tabId).then(tab => badge(tabId, tab.url)).catch(() => {});
+});
 
 async function handle(msg: Request, sender: Sender): Promise<unknown> {
   if (msg.type === 'state' || msg.type === 'list' || msg.type === 'site') refreshOptions().catch(() => {});
   switch (msg.type) {
     case 'state': return link.state(msg.unlock);
-    case 'pair': return link.pair();
+    case 'pair': return link.pair().then(async ok => { if (ok) await badgeActiveTabs(); return ok; });
     case 'logins': return link.logins(msg.url);
     case 'fill': return fill(msg.tabId, msg.login);
     case 'site': return { off: await isOff(sender) };
@@ -263,6 +304,7 @@ async function saveAnswer(answer: 'save' | 'later' | 'never', sender: Sender): P
   // the tab's lists are out of date now
   if (ok) for (const k of cache.keys()) if (k.startsWith(`${tabId}:`)) cache.delete(k);
   if (ok) chrome.tabs.sendMessage(tabId, { type: 'reset' }).catch(() => {});
+  if (ok) badgeActiveTabs().catch(() => {});
   return ok;
 }
 
@@ -283,6 +325,8 @@ link.onNote = async action => {
   if (action === 'connected' || action === 'database-unlocked') refreshOptions(true).catch(() => {});
   if (action === 'database-locked' || action === 'closed') cache.clear();
   if (action === 'database-unlocked') for (const w of [...waiters]) w(true);
+  if (action === 'database-locked' || action === 'closed') clearBadges().catch(() => {});
+  if (action === 'database-unlocked') badgeActiveTabs().catch(() => {});
   const popup = action === 'database-locked' ? 'locked' : action === 'database-unlocked' ? 'unlocked' : action === 'closed' ? 'closed' : null;
   if (!popup) return;
   chrome.runtime.sendMessage({ type: 'vault', action: popup } satisfies PopupNote).catch(() => {}); // the popup, if open
@@ -296,6 +340,7 @@ chrome.tabs.onRemoved.addListener(id => {
   for (const k of cache.keys()) if (k.startsWith(`${id}:`)) cache.delete(k);
   pending.delete(id);
   lastUser.delete(id);
+  badgeRun.delete(id);
 });
 
 // keyboard shortcut: the list in the focused field (any frame), else the first login for the page

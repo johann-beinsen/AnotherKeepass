@@ -281,6 +281,7 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         "associate" => associate(host, s, p),
         "test-associate" => test_associate(host, s, p),
         "get-logins" => get_logins(host, s, p),
+        "akp-count-logins" => count_logins(host, s, p),
         "generate-password" => Ok(generate_password()),
         "set-login" => set_login(host, s, p),
         "lock-database" if s.associated => {

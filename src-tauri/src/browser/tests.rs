@@ -689,3 +689,21 @@ fn browser_list_is_sealed_and_reloads() {
     assert_eq!(again.find("c2VjcmV0LWtleQ==").map(|b| b.name), Some("chrome".into()));
     let _ = std::fs::remove_file(file);
 }
+
+/// The number on the icon: matching logins, without asking and without handing anything out.
+#[test]
+fn count_logins_for_the_icon() {
+    let (vaults, _) = test_vault();
+    // answer_access false: a question to the user would deny everything
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: false };
+    let key = browser_key();
+    let mut s = pair_with(&host, &key);
+    let count = |s: &mut Session, url: &str| {
+        count_logins(&host, s, &json!({ "url": url, "keys": [{ "id": "test-browser", "key": key }] })).unwrap()
+    };
+    let found = count(&mut s, "https://github.com/session");
+    assert_eq!(found["count"], 1);
+    assert_eq!(found.len(), 1, "the number only");
+    assert_eq!(count(&mut s, "https://nowhere.test/")["count"], 0);
+    assert!(count_logins(&host, &mut Session::default(), &json!({ "url": "https://github.com/" })).is_err(), "needs a connection");
+}

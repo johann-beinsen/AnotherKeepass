@@ -13,6 +13,9 @@ declare namespace chrome {
     function query(q: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
     function sendMessage(tabId: number, msg: unknown, options?: { frameId?: number }): Promise<unknown>;
     const onRemoved: { addListener(cb: (tabId: number) => void): void };
+    function get(tabId: number): Promise<Tab>;
+    const onActivated: { addListener(cb: (info: { tabId: number }) => void): void };
+    const onUpdated: { addListener(cb: (tabId: number, info: { url?: string; status?: string }, tab: Tab) => void): void };
   }
   namespace scripting {
     function executeScript<A extends unknown[], R>(o: { target: { tabId: number }; func: (...args: A) => R; args: A }): Promise<{ result?: R }[]>;
@@ -33,6 +36,9 @@ declare namespace chrome {
   }
   namespace action {
     function openPopup(): Promise<void>;
+    function setBadgeText(d: { tabId?: number; text: string }): Promise<void>;
+    function setBadgeBackgroundColor(d: { color: string }): Promise<void>;
+    function setBadgeTextColor(d: { color: string }): Promise<void>;
   }
   namespace i18n {
     function getMessage(key: string): string;

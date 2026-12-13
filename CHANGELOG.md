@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Browser extension: the number of logins on the toolbar icon** for the page you are on.
+  Passwords are not handed out for it and the app asks nothing. App and extension both need this
+  version.
+- **Fixed: Vaultwarden SSO sign-in could hang** until it timed out when the browser's answer
+  arrived in pieces.
 - **Fixed: the browser extension had to be connected again after every restart.** The same
   fault made entries lose their type (card, note, identity, Wi-Fi) and "allow all" stop working
   once a vault was closed and opened again. Nothing was lost in the files.
