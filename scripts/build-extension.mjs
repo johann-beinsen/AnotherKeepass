@@ -38,7 +38,7 @@ for (const browser of ['chrome', 'firefox']) {
   mkdirSync(join(dir, 'icons'), { recursive: true });
   cpSync(common, dir, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(root, `manifest.${browser}.json`), 'utf8'));
-  manifest.version = version;
+  manifest.version = version.split('-')[0]; // browsers only take numbers (0.7.0-beta.1 → 0.7.0)
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   for (const f of ['popup.html', 'popup.css']) cpSync(join(root, f), join(dir, f));
   cpSync(join(root, '_locales'), join(dir, '_locales'), { recursive: true });
