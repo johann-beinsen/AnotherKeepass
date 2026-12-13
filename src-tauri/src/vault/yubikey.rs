@@ -47,9 +47,12 @@ fn device() -> R<(ChallengeResponse, challenge_response::Device)> {
 }
 
 fn detect() -> R<YubikeyDetected> {
-    let (mut cr, dev) = device()?;
-    let st = cr.slot_status(&dev).map_err(yubikey_err)?;
-    drop(cr);
+    // the USB handle has to be gone before check_yubikey opens the key again (a block instead of
+    // drop(): on Linux the handle has no destructor and clippy rejects the call)
+    let (st, dev) = {
+        let (mut cr, dev) = device()?;
+        (cr.slot_status(&dev).map_err(yubikey_err)?, dev)
+    };
     // before firmware 2.1 the key does not say which slots are in use: assume both are
     let unknown = st.firmware < (2, 1, 0);
     let used = [st.slot1 || unknown, st.slot2 || unknown];

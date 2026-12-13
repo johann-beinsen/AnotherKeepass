@@ -4,4 +4,7 @@
 # RUSTSEC-2023-0071: rsa (Vaultwarden organisation keys)
 # RUSTSEC-2026-0387: crypto-bigint 0.5 via p256 0.13 / ssh-key 0.6 (passkeys, SSH agent);
 #                    fixed in crypto-bigint 0.7, which needs p256 0.14 and ssh-key 0.7
-ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0387"]
+# RUSTSEC-2026-0620: curve25519-dalek 4.x, wrong scalar arithmetic in the AVX-512 backend only.
+#                    That backend is compiled with nightly Rust only (cfg(nightly)), releases are
+#                    built with stable. Fixed in 5.x, which needs new ed25519-dalek, crypto_box, ssh-key
+ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0387", "RUSTSEC-2026-0620"]

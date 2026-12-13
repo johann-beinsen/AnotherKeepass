@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Security updates** of libraries the app is built with (web addresses, JSON, cookies).
 - **More settings for the browser extension** (Settings > Browser and filling): button in
   input fields, list on click, offering to save, cards and addresses, animations, copying the
   two-factor code after a fill, signing in right after filling (off by default), and a list of
