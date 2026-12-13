@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Browser extension: connect once.** The browser now keeps one key and the app knows it by
+  that key, so one "yes" covers every vault that is open. A second browser no longer replaces the
+  first one when both keep the suggested name. App and extension both need this version.
 - **Security updates** of libraries the app is built with (web addresses, JSON, cookies).
 - **More settings for the browser extension** (Settings > Browser and filling): button in
   input fields, list on click, offering to save, cards and addresses, animations, copying the

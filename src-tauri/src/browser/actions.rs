@@ -12,30 +12,59 @@ pub(super) fn associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
     let id_key = p["idKey"].as_str().filter(|k| !k.is_empty()).or(p["key"].as_str()).ok_or(E_ASSOCIATION_FAILED)?.to_string();
     let answer = host.ask(Ask::Associate { origin: s.origin.clone() }).ok_or(E_CANCELLED_OR_DENIED)?;
     let name = answer["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or(E_CANCELLED_OR_DENIED)?.to_string();
-    let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
+    let active = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let mut map = host.vaults().0.lock().map_err(|_| E_ASSOCIATION_FAILED)?;
-    let v = map.get_mut(&vid).ok_or(E_DB_NOT_OPENED)?;
-    let cd = &mut v.db_mut().meta.custom_data;
-    cd.insert(format!("{ASSOC_PREFIX}{name}"), cd_item(id_key));
-    if answer["trustAll"].as_bool() == Some(true) {
-        cd.insert(format!("{TRUST_PREFIX}{name}"), cd_item("true".into()));
-    } else {
-        cd.remove(&format!("{TRUST_PREFIX}{name}")); // a re-used name starts without it
+    // the dialog suggests the same name to every browser: taking it over would cut off the other one
+    let taken =
+        |n: &str| map.values().any(|v| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{n}"))).is_some_and(|k| k != id_key));
+    let name = if taken(&name) { (2..).map(|i| format!("{name} {i}")).find(|n| !taken(n)).unwrap_or(name) } else { name };
+    // one "yes" covers every vault that is open now
+    let mut hash = Err(E_DB_NOT_OPENED);
+    for (vid, v) in map.iter_mut() {
+        // one entry per browser: drop the one it had under an earlier name
+        while let Some(old) = name_of(v.db(), &id_key) {
+            v.db_mut().meta.custom_data.remove(&format!("{ASSOC_PREFIX}{old}"));
+            v.db_mut().meta.custom_data.remove(&format!("{TRUST_PREFIX}{old}"));
+        }
+        let cd = &mut v.db_mut().meta.custom_data;
+        cd.insert(format!("{ASSOC_PREFIX}{name}"), cd_item(id_key.clone()));
+        if answer["trustAll"].as_bool() == Some(true) {
+            cd.insert(format!("{TRUST_PREFIX}{name}"), cd_item("true".into()));
+        } else {
+            cd.remove(&format!("{TRUST_PREFIX}{name}")); // a re-used name starts without it
+        }
+        let saved = save_and_notify(host, vid, v);
+        if saved.is_ok() {
+            s.vaults.insert(vid.clone());
+        }
+        if *vid == active {
+            hash = saved.map(|_| db_hash(v.db()));
+        } else if saved.is_err() {
+            log::warn!("browser connection not saved in one of the other open vaults");
+        }
     }
-    save_and_notify(host, &vid, v)?;
+    let hash = hash?;
     s.associated = true;
-    s.vaults.insert(vid.clone());
-    Ok(params(&[("hash", json!(db_hash(v.db()))), ("id", json!(name))]))
+    Ok(params(&[("hash", json!(hash)), ("id", json!(name))]))
+}
+
+/// The name a browser is filed under in this vault, found by its key.
+fn name_of(db: &Database, key: &str) -> Option<String> {
+    db.meta
+        .custom_data
+        .iter()
+        .find_map(|(k, v)| k.strip_prefix(ASSOC_PREFIX).filter(|_| cd_string(Some(v)).as_deref() == Some(key)).map(String::from))
 }
 
 pub(super) fn test_associate(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult {
-    let (Some(id), Some(key)) = (p["id"].as_str(), p["key"].as_str()) else { return Err(E_ASSOCIATION_FAILED) };
+    let Some(key) = p["key"].as_str().filter(|k| !k.is_empty()) else { return Err(E_ASSOCIATION_FAILED) };
     let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let map = host.vaults().0.lock().map_err(|_| E_ASSOCIATION_FAILED)?;
     let v = map.get(&vid).ok_or(E_DB_NOT_OPENED)?;
-    if cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() != Some(key) {
-        return Err(E_ASSOCIATION_FAILED);
-    }
+    // the key is what identifies the browser; the name it sends may be the one of another vault
+    let named =
+        p["id"].as_str().filter(|id| cd_string(v.db().meta.custom_data.get(&format!("{ASSOC_PREFIX}{id}"))).as_deref() == Some(key));
+    let id = named.map(String::from).or_else(|| name_of(v.db(), key)).ok_or(E_ASSOCIATION_FAILED)?;
     s.associated = true;
     s.vaults.insert(vid.clone());
     Ok(params(&[("hash", json!(db_hash(v.db()))), ("id", json!(id))]))

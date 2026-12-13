@@ -121,8 +121,8 @@ No new features until 1.0, only fixes, checks and shipping. In this order:
    it is green, the KeePassXC check in CI does not run either.
 2. **0.7.0-beta.1:** the unreleased changes drop KeePassXC-Browser, so they go out as a beta
    first, not as a regular update.
-3. **YubiKey:** it has not worked on real hardware yet. The new setup in Settings > Security
-   (unreleased) gets tested with the beta; fix what fails, or label YubiKey experimental in 1.0.
+3. **YubiKey:** done. Setting it up and removing it in Settings > Security works on real
+   hardware (tested with 0.7.0-beta.1).
 4. **Extension in the stores:** submit it to the Chrome Web Store and addons.mozilla.org, then
    link the listings from the app, the website and this README, and tell former
    KeePassXC-Browser users once in the app.

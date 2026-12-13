@@ -1,6 +1,7 @@
 // Connection to the AnotherKeepass app over ws://127.0.0.1 (browser_ws.rs). Speaks the
 // KeePassXC-Browser protocol: a key exchange, then every message NaCl-box encrypted.
-// Pairing ("associate") is stored per vault (database hash) in chrome.storage.local.
+// The browser has one key, made once; the app knows it by that key in every vault. The name the
+// app files it under is kept per vault (database hash) in chrome.storage.local.
 import nacl from 'tweetnacl';
 import { type Options } from './options';
 
@@ -129,16 +130,27 @@ export class Link {
     const h = await this.call('get-databasehash', unlock ? { triggerUnlock: 'true' } : {});
     if (h.errorCode === 'offline' || h.errorCode === 'closed') return 'offline';
     if (h.errorCode === E_DB_NOT_OPENED || typeof h.hash !== 'string') return 'locked';
-    const p = (await pairings())[h.hash];
-    if (!p) return 'unpaired';
-    const t = await this.call('test-associate', { id: p.id, key: p.idKey });
-    return t.success === 'true' ? 'ready' : 'unpaired';
+    const all = await pairings();
+    const own = await ownKey();
+    const known = all[h.hash];
+    // the stored pairing first; else our key, which the app may know from another vault's "yes"
+    const tries = [...(known ? [known] : []), ...(known?.idKey === own ? [] : [{ id: '', idKey: own }])];
+    for (const p of tries) {
+      const t = await this.call('test-associate', { id: p.id, key: p.idKey });
+      if (t.success !== 'true') continue;
+      if (typeof t.id === 'string' && t.id !== p.id) {
+        all[h.hash] = { id: t.id, idKey: p.idKey };
+        await chrome.storage.local.set({ pairings: all });
+      }
+      return 'ready';
+    }
+    return 'unpaired';
   }
 
   /** Asks the app to pair (a dialog there); true once the user agreed. */
   async pair(): Promise<boolean> {
     if (!this.connected && !(await this.connect())) return false;
-    const idKey = b64(nacl.box.keyPair().publicKey);
+    const idKey = await ownKey();
     const r = await this.call('associate', { key: b64(this.keys.publicKey), idKey });
     if (r.success !== 'true' || typeof r.id !== 'string' || typeof r.hash !== 'string') return false;
     const all = await pairings();
@@ -205,6 +217,15 @@ export class Link {
 
 async function keys() {
   return Object.values(await pairings()).map(p => ({ id: p.id, key: p.idKey }));
+}
+
+/** This browser's key, made once. An older version had one per vault: keep using the first. */
+async function ownKey(): Promise<string> {
+  const s = await chrome.storage.local.get('idKey');
+  if (typeof s.idKey === 'string') return s.idKey;
+  const key = Object.values(await pairings())[0]?.idKey ?? b64(nacl.box.keyPair().publicKey);
+  await chrome.storage.local.set({ idKey: key });
+  return key;
 }
 
 async function pairings(): Promise<Record<string, Pairing>> {

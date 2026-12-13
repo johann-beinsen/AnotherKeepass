@@ -317,6 +317,51 @@ fn trust_all_connection_then_forget() {
     assert_eq!(c.call(&host2, &mut s, "test-associate", json!({ "id": "test-browser", "key": id_key }))["errorCode"], "8");
 }
 
+/// Two browsers that keep the suggested name must both stay connected.
+#[test]
+fn same_name_does_not_replace_another_browser() {
+    let (vaults, vid) = test_vault();
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: true };
+    let pair = |id_key: &str| {
+        let mut s = Session { client: Some(SecretKey::generate(&mut OsRng).public_key()), client_b64: "k".into(), ..Session::default() };
+        let r = associate(&host, &mut s, &json!({ "key": "k", "idKey": id_key })).unwrap();
+        r["id"].as_str().unwrap().to_string()
+    };
+    assert_eq!(pair("first"), "test-browser");
+    assert_eq!(pair("second"), "test-browser 2");
+    assert_eq!(pair("third"), "test-browser 3");
+    // the same browser connecting again keeps one entry
+    assert_eq!(pair("second"), "test-browser 2");
+    let map = host.vaults.0.lock().unwrap();
+    let cd = &map[&vid].db().meta.custom_data;
+    let stored = |name: &str| cd_string(cd.get(&format!("KPXC_BROWSER_{name}")));
+    assert_eq!(stored("test-browser").as_deref(), Some("first"));
+    assert_eq!(stored("test-browser 2").as_deref(), Some("second"));
+    assert_eq!(cd.keys().filter(|k| k.starts_with("KPXC_BROWSER_")).count(), 3);
+}
+
+/// One "yes" covers all open vaults, and the key alone is enough to be recognised in each.
+#[test]
+fn one_yes_for_every_open_vault() {
+    let (vaults, first) = test_vault();
+    let (other, second) = test_vault();
+    let extra = other.0.lock().unwrap().remove(&second).unwrap();
+    vaults.0.lock().unwrap().insert(second.clone(), extra);
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: true };
+    let mut s = Session { client: Some(SecretKey::generate(&mut OsRng).public_key()), client_b64: "k".into(), ..Session::default() };
+    associate(&host, &mut s, &json!({ "key": "k", "idKey": "browser-key" })).unwrap();
+    assert!(s.vaults.contains(&first) && s.vaults.contains(&second));
+    let map = host.vaults.0.lock().unwrap();
+    for id in [&first, &second] {
+        let stored = cd_string(map[id].db().meta.custom_data.get("KPXC_BROWSER_test-browser"));
+        assert_eq!(stored.as_deref(), Some("browser-key"), "{id}");
+    }
+    drop(map);
+    let found = test_associate(&host, &mut Session::default(), &json!({ "id": "", "key": "browser-key" })).unwrap();
+    assert_eq!(found["id"], "test-browser");
+    assert!(test_associate(&host, &mut Session::default(), &json!({ "id": "test-browser", "key": "other" })).is_err());
+}
+
 /// The app's switches for the extension, and the list of connections in the settings.
 #[test]
 fn page_options_and_connections() {
