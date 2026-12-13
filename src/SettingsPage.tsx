@@ -7,7 +7,7 @@ import { LANGS, type Strings } from './i18n';
 
 import { Icon } from './Icon';
 import { type BrowserConnection, backend } from './backend';
-import { openExternal, EXTENSION_STORE } from './open';
+import { openExternal, EXTENSION_STORE, EXTENSION_FIREFOX } from './open';
 import { SCHEMES, colorsOf, contrast, prefersDark, resolveTheme, type Colors, type Mode } from './schemes';
 import { type UpdateState } from './useUpdates';
 import { YubiKeySettings, type YubiKeyVault } from './YubiKeySetup';
@@ -118,6 +118,7 @@ export default function SettingsPage({ t, prefs, onChange, onBack, onSnack, upda
     else if (key === 'browserForget') backend.browserForget()
       .then(n => { setForgot(x => x + 1); onSnack(ts.ui.browserForgotten.replace('{n}', String(n))); }).catch(() => onSnack(ts.ui.browserForgotten.replace('{n}', '0'), true));
     else if (key === 'browserStore') openExternal(EXTENSION_STORE);
+    else if (key === 'browserStoreFirefox') openExternal(EXTENSION_FIREFOX);
     else if (key === 'support') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? '' : 'en/'}#support`);
     else if (key === 'legal') openExternal(`https://johann-beinsen.github.io/AnotherKeepass/${prefs.lang === 'de' ? 'datenschutz.html#haftung' : 'en/privacy.html#liability'}`);
     else if (key === 'updateNow' && update) onInstallUpdate();
@@ -285,7 +286,7 @@ function Row({ refresh, s, ts, prefs, disabled, set, patch, onAction, t, ssh, bu
           <button className='wip-btn' disabled><Icon n={s.key === 'bwConnect' ? 'cloud' : 'dns'} />{label}<span className='pill'>{ts.ui.wip}</span></button>
         ) : (
           <button className={'btn ' + (s.key === 'reset' ? 'outlined' : 'tonal')} onClick={() => onAction(s.key)}>
-            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', support: 'open_in_new', legal: 'open_in_new', browserStore: 'open_in_new', browserForget: 'link_off', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? (s.key === 'support' || s.key === 'legal' || s.key === 'browserStore' ? ts.ui.supportOpen : label)}
+            <Icon n={{ export: 'download', import: 'upload', reset: 'restart_alt', updateNow: 'system_update', support: 'open_in_new', legal: 'open_in_new', browserStore: 'open_in_new', browserStoreFirefox: 'open_in_new', browserForget: 'link_off', layoutReset: 'view_column', ksGenerate: 'key', bwConnect: 'cloud', vwConnect: 'dns' }[s.key]} />{button ?? (s.key === 'support' || s.key === 'legal' || s.key === 'browserStore' || s.key === 'browserStoreFirefox' ? ts.ui.supportOpen : label)}
           </button>
         )}
       </div>

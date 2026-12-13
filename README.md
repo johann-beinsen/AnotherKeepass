@@ -127,7 +127,7 @@ No new features until 1.0, only fixes, checks and shipping. In this order:
 3. **YubiKey:** done. Setting it up and removing it in Settings > Security works on real
    hardware (tested with 0.7.0-beta.1).
 4. **Extension in the stores:** the Chrome Web Store and Firefox listings are live and linked from
-   the website and this README; the app links the Chrome Web Store so far.
+   the website and this README, and from the app as of the next release.
 5. **0.7.0** once the listings are live.
 6. **Windows distribution:** the exe installer stays (the in-app updater only works there, and
    not everyone can use the Store). The unsigned MSIX goes to the Store only, not into the

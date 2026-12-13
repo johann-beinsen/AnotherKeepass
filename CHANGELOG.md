@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Settings > Browser and filling links to Firefox Add-ons** next to the Chrome Web Store.
+- **Fixed: the YubiKey recovery code hint** said a replacement key could be set up in the app.
+  It is done with Yubico Authenticator.
+
 ## 0.7.0
 
 - **The browser extension is in the [Chrome Web Store](https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd).**
