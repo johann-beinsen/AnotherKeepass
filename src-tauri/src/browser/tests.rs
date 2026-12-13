@@ -438,7 +438,10 @@ fn cards_and_identities_for_the_own_extension() {
     assert_eq!(list[0]["last4"], "1234");
     assert_eq!(list[0]["month"], "03");
     assert_eq!(list[0]["year"], "2027");
-    let text = cards.to_string();
+    // without the random uuid and nonce, which may contain these digits by chance
+    let mut shown = list[0].clone();
+    shown.as_object_mut().unwrap().remove("uuid");
+    let text = shown.to_string();
     assert!(!text.contains("4111") && !text.contains("987"), "no secrets in the list: {text}");
 
     let card = c.call(&host, &mut s, "akp-get-card", json!({ "uuid": list[0]["uuid"], "keys": keys, "url": "https://shop.test" }));
