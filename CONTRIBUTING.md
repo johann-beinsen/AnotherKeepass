@@ -49,6 +49,7 @@ hardening (`src-tauri/src/hardening.rs`) stays off. The log is in
 4. Tag and push: `git tag -a v1.2.3 -m "AnotherKeepass 1.2.3"`, then `git push origin v1.2.3`.
    A tag with a hyphen (`v1.2.3-beta.1`) becomes a pre-release. Installed apps only offer it
    with "Include beta releases" and then open the release page instead of installing it.
+   Pre-releases have no `.rpm` (RPM versions cannot contain a hyphen).
 5. `.github/workflows/build.yml` builds Windows (NSIS exe and the Store MSIX) and Linux
    (AppImage, deb, rpm, Flatpak), signs the update packages and creates a **draft** release
    (about 10 minutes). It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the full

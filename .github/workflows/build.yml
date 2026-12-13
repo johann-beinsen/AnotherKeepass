@@ -74,7 +74,8 @@ jobs:
           releaseBody: See CHANGELOG.md for what changed.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
+          # RPM versions cannot contain "-": pre-releases (v1.2.3-beta.1) come without the .rpm
+          args: --bundles ${{ runner.os == 'Linux' && contains(github.ref_name, '-') && 'appimage,deb' || matrix.bundles }} --config src-tauri/tauri.release.conf.json
 
       - uses: actions/upload-artifact@v7
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
