@@ -42,6 +42,8 @@ The app updates itself: it checks at start and once a day, downloads in the back
 installs on a click (or on its own while idle in the tray). An update is installed only if
 it carries the project's update signature (minisign, public key in `src-tauri/tauri.conf.json`).
 
+Windows is the supported platform; the Linux packages are a preview and hardly tested.
+
 Releases are built by GitHub Actions from the tagged source (`.github/workflows/build.yml`).
 Windows code signing (SignPath Foundation) is being set up; until then Windows may warn about an
 unknown publisher, and Microsoft Defender's ML scanner may flag a fresh build.
