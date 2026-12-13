@@ -42,15 +42,20 @@ hardening (`src-tauri/src/hardening.rs`) stays off. The log is in
 
 ## Releases (maintainers)
 
-1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
-2. Rename `## Unreleased` in `CHANGELOG.md` to the version, commit and push.
-3. Tag and push: `git tag -a v1.2.3 -m "AnotherKeepass 1.2.3"`, then `git push origin v1.2.3`.
-   A tag with a hyphen (`v1.2.3-beta.1`) becomes a pre-release.
-4. `.github/workflows/build.yml` builds Windows (NSIS) and Linux (AppImage), signs the update
-   packages and creates a **draft** release (about 10 minutes). It needs the repository secret
-   `TAURI_SIGNING_PRIVATE_KEY`, the full content of the update key file.
-5. Check the draft: `.exe` and `.AppImage`, each with a `.sig`, and `latest.json`. Then publish
-   it; installed apps only see the update after that.
+1. Make sure CI on `main` is green (`check.yml`, both jobs).
+2. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
+3. Rename `## Unreleased` in `CHANGELOG.md` to the version and add a `<release>` line to
+   `flatpak/app.anotherkeepass.desktop.metainfo.xml`. Commit and push.
+4. Tag and push: `git tag -a v1.2.3 -m "AnotherKeepass 1.2.3"`, then `git push origin v1.2.3`.
+   A tag with a hyphen (`v1.2.3-beta.1`) becomes a pre-release. Installed apps only offer it
+   with "Include beta releases" and then open the release page instead of installing it.
+5. `.github/workflows/build.yml` builds Windows (NSIS exe and the Store MSIX) and Linux
+   (AppImage, deb, rpm, Flatpak), signs the update packages and creates a **draft** release
+   (about 10 minutes). It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the full
+   content of the update key file.
+6. Check the draft: `.exe` and `.AppImage`, each with a `.sig`, the `.deb`, `.rpm`, `.flatpak`
+   and `.msix`, `latest.json` and `SHA256SUMS.txt`. Then publish it; installed apps only see
+   the update after that.
 
 ## Microsoft Store (MSIX)
 

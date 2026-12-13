@@ -106,42 +106,38 @@ cleared after the configured time only if unchanged).
 
 ## Roadmap
 
-Done: KDBX core, entry lifecycle, desktop integration, browser integration, Vaultwarden,
-import, hardening, auto-update, YubiKey.
+Done: KDBX core, entry lifecycle, desktop integration, own browser extension, Vaultwarden,
+import, hardening, auto-update. Confirmed by hand on Windows: master key change, in-app
+update, the extension with the exe and the Store version, Vaultwarden against a real server.
 
 ### Before 1.0 (Windows release)
 
-Priority order; these are real gaps.
+No new features until 1.0, only fixes, checks and shipping. In this order:
 
-1. **Test the fixes in the real app** (MSIX): master key change with key file and with
-   YubiKey, browser approval dialogs (arming delay, queue), lock with a failed save, text
-   selection, focus ring and corner radii in the native window. A bug in the key change can
-   lock a vault, so this blocks everything else.
-2. **Signing and distribution:** the MSIX is unsigned and uses the test identity
-   `AnotherKeepass.Test`. Choose a route (Store or own certificate), set the real identity
-   and publisher in the build, and run the update path end to end once.
-3. **Verify Vaultwarden against a real server:** the fix for lost server-only fields is only
-   tested against the mock server. Edit items with passkeys, several URIs and attachments on
-   a test account and compare on the server. Also test the new SSO sign-in (Vaultwarden 1.35+
-   with an identity provider such as Keycloak, `SSO_ENABLED` and `SSO_ONLY`): redirect to
-   `http://localhost:8065–8070`, organization identifier, 2FA on top of SSO, unlock and
-   offline open afterwards. It is only tested against the mock server so far.
-4. **Linux:** either test it (CI on the branch, then browser integration and Auto-Type on a
-   real Linux system; the new socket permission code has only been compiled in CI) or label
-   it a preview in 1.0.
-5. **Failed save on lock:** done. Locking proceeds, the change stays in `<file>.unsaved.kdbx`,
-   and the next open merges that copy back in and removes it.
-6. **Release hygiene:** commit the open changes, add the fixes to the CHANGELOG, point
-   `origin` at `johann-beinsen`, bring the branch into `main`, bump the version.
+1. **CI green again:** a Clippy error that only shows on Linux
+   (`src-tauri/src/vault/yubikey.rs`) and six `cargo audit` advisories in dependencies. Until
+   it is green, the KeePassXC check in CI does not run either.
+2. **0.7.0-beta.1:** the unreleased changes drop KeePassXC-Browser, so they go out as a beta
+   first, not as a regular update.
+3. **YubiKey:** it has not worked on real hardware yet. The new setup in Settings > Security
+   (unreleased) gets tested with the beta; fix what fails, or label YubiKey experimental in 1.0.
+4. **Extension in the stores:** submit it to the Chrome Web Store and addons.mozilla.org, then
+   link the listings from the app, the website and this README, and tell former
+   KeePassXC-Browser users once in the app.
+5. **0.7.0** once the listings are live.
+6. **Windows distribution:** the exe installer stays (the in-app updater only works there, and
+   not everyone can use the Store). The unsigned MSIX goes to the Store only, not into the
+   public release. SignPath signing if it is approved in time, otherwise 1.0 ships an unsigned
+   exe. No build for Windows before 10.
+7. **Remaining checks:** Vaultwarden SSO against a real server (or label SSO experimental), a
+   pass with the NVDA screen reader, French and Spanish proofread. Linux stays a preview.
+8. **1.0.0-rc.1** through the beta channel, three weeks of fixes only, then 1.0.0.
 
-### Optional (can follow after 1.0)
+### After 1.0
 
 - macOS: active window for Auto-Type, screen lock signals.
-  For 1.0, "Windows only, Linux as preview" is enough if documented.
-- Secret Service on Linux for the "remember 2FA" token (without DPAPI it is not stored now).
-- The own browser extension (Manifest V3, `extension/`) fills logins, codes, cards and
-  addresses, saves logins and handles passkeys. `npm run extension` builds the store packages
-  (`extension/dist/*.zip`); still to do is the submission to the Chrome Web Store and
-  addons.mozilla.org.
-- Settings marked "planned": implement or hide them.
-- The exe (NSIS) installer stays as it is.
+- Linux: Secret Service for the "remember 2FA" token (without it the token is not stored),
+  unlock through Polkit.
+- New major versions of the crypto crates, which removes the `cargo audit` exceptions.
+- Vaultwarden organizations: moving items between collections.
+- An external security audit.
