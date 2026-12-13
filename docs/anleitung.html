@@ -72,6 +72,7 @@
       <section id="installieren">
         <h2>Installieren</h2>
         <h3>Windows</h3>
+        <p>Am einfachsten aus dem <a href="https://apps.microsoft.com/detail/9PCKF146N4SV">Microsoft Store</a>; Updates kommen dann über den Store. Ohne Store geht es mit dem Installer:</p>
         <ol>
           <li>Lade unter <a href="./#download">Download</a> den Installer <code>AnotherKeepass_&lt;Version&gt;_x64-setup.exe</code> herunter.</li>
           <li>Starte ihn. Warnt Windows vor einem unbekannten Herausgeber, liegt das an der noch fehlenden Code-Signatur (siehe <a href="#probleme">Wenn etwas hakt</a>).</li>
@@ -93,7 +94,7 @@
 
       <section id="updates">
         <h2>Updates</h2>
-        <p>Die App sucht beim Start und danach einmal am Tag nach einer neuen Version. Ein Update wird im Hintergrund geladen; im Menü erscheint dann neben dem Zahnrad ein Update-Knopf und unter dem Logo „Update … bereit“.</p>
+        <p>Die App sucht beim Start und danach einmal am Tag nach einer neuen Version. Die Version aus dem Microsoft Store macht das nicht selbst, sie aktualisiert der Store. Beim Installer und beim AppImage wird ein Update im Hintergrund geladen; im Menü erscheint dann neben dem Zahnrad ein Update-Knopf und unter dem Logo „Update … bereit“.</p>
         <ul>
           <li><strong>Per Klick:</strong> Update-Knopf oder Einstellungen → <strong>Installieren und neu starten</strong>.</li>
           <li><strong>Von allein:</strong> Mit <strong>Updates automatisch installieren</strong> (Standard) installiert die App das Update, sobald sie ungenutzt im Tray liegt: Fenster versteckt, alle Tresore gesperrt. Danach startet sie wieder im Tray.</li>
@@ -101,7 +102,6 @@
           <li><strong>Beta-Versionen</strong> werden auf Wunsch gemeldet, aber nicht aus der App installiert; der Knopf öffnet die Release-Seite.</li>
         </ul>
         <p>Installiert wird nur, was die Signatur des Projekts trägt (minisign, der öffentliche Schlüssel ist in die App eingebaut). Releases baut GitHub Actions aus dem getaggten Quellcode. Was sich geändert hat, steht im <a href="https://github.com/johann-beinsen/AnotherKeepass/blob/main/CHANGELOG.md">Changelog</a>.</p>
-        <div class="note warn"><p><strong>Ältere Versionen:</strong> Bis 0.2.2 ließ sich ein Update nicht zuverlässig aus der App installieren. Installiere 0.2.3 oder neuer deshalb einmal von Hand über den Installer; deine Tresore und Einstellungen bleiben erhalten. Wer noch 0.1.0 hat, deinstalliert sie vorher, weil sich mit 0.2.0 der Herausgeber geändert hat (App-Daten dabei <em>nicht</em> löschen).</p></div>
       </section>
 
       <section id="erster-start">
@@ -141,7 +141,7 @@
         <h2>Browser verbinden</h2>
         <p>Die AnotherKeepass-Erweiterung für Chrome, Edge und Firefox füllt Logins, Karten, Adressen und Codes aus, speichert neue Logins und liefert Passkeys. Sie spricht nur mit der App auf deinem Computer, über einen lokalen Port, und braucht keine Einträge in der Registry.</p>
         <ol>
-          <li>Installiere die Erweiterung aus dem <a href="https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd">Chrome Web Store</a> (Chrome, Edge, Brave und andere Chromium-Browser). Der Eintrag für Firefox folgt.</li>
+          <li>Installiere die Erweiterung: <a href="https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd">Chrome Web Store</a> (Chrome, Edge, Brave und andere Chromium-Browser) oder <a href="https://addons.mozilla.org/firefox/addon/anotherkeepass-browser/">Firefox Add-ons</a>.</li>
           <li>Schalte in AnotherKeepass unter Einstellungen → Browser und Ausfüllen <strong>Mit dem Browser verbinden</strong> ein.</li>
           <li>Klicke in der Erweiterung auf <strong>Verbinden</strong> und bestätige die Anfrage in AnotherKeepass. Jeder Browser braucht diese Bestätigung einmal.</li>
         </ol>
@@ -165,18 +165,18 @@
 
       <section id="yubikey">
         <h2>YubiKey einrichten</h2>
-        <p>Ein YubiKey kann zusätzlich zum Master-Passwort verlangt werden. AnotherKeepass nutzt dafür dasselbe Verfahren wie KeePassXC („HMAC-SHA1 Challenge-Response“), die Tresordatei bleibt also in beiden Programmen offen. Die App liest nur die Antwort des Schlüssels. Sie schreibt nie etwas auf den Schlüssel.</p>
-        <h3>1. Den Slot am Schlüssel einrichten (einmalig)</h3>
+        <p>Ein YubiKey kann zusätzlich zum Master-Passwort verlangt werden. AnotherKeepass nutzt dafür dasselbe Verfahren wie KeePassXC („HMAC-SHA1 Challenge-Response“), die Tresordatei bleibt also in beiden Programmen offen.</p>
+        <h3>Einrichten</h3>
         <ol>
-          <li>Installiere den „Yubico Authenticator“ oder den „YubiKey Manager“ von <a href="https://www.yubico.com/support/download/">yubico.com</a>.</li>
-          <li>Öffne dort den <strong>Slot 2</strong>. Slot 1 trägt meist die Werkseinstellung zum Anmelden; ein belegter Slot wird beim Einrichten überschrieben.</li>
-          <li>Wähle <strong>HMAC-SHA1 Challenge-Response</strong> und lass das Geheimnis erzeugen. „Berührung erforderlich“ ist optional: Dann blinkt der Schlüssel bei jedem Öffnen und Speichern und will berührt werden.</li>
-          <li><strong>Notiere das Geheimnis sicher</strong> oder trage es in einen zweiten YubiKey ein (der Manager fragt danach). So hast du einen Ersatz, falls der erste verloren geht.</li>
+          <li>Tresor öffnen, dann <strong>Einstellungen → Sicherheit</strong>. Unter <strong>YubiKey</strong> beim Tresor auf <strong>Einrichten</strong> klicken.</li>
+          <li>Einen YubiKey einstecken und <strong>YubiKey suchen</strong> drücken.</li>
+          <li>Antwortet schon ein Slot auf Challenge-Response (etwa für KeePassXC eingerichtet), wird er so benutzt, wie er ist. Ist <strong>Slot 2</strong> frei, richtet die App ihn selbst ein (ohne Berührung). Einen belegten Slot überschreibt sie nie.</li>
+          <li>Hat die App den Slot eingerichtet, zeigt sie <strong>nur dieses eine Mal</strong> einen Wiederherstellungscode. Schreib ihn auf und bewahre ihn sicher auf. Am besten richtest du gleich einen zweiten YubiKey mit demselben Code ein.</li>
+          <li>Mit dem Master-Passwort bestätigen. Ab jetzt braucht der Tresor den YubiKey. Die App öffnet ihn zur Kontrolle noch einmal; klappt das nicht, bleibt der alte Schlüssel erhalten.</li>
         </ol>
-        <h3>2. Einen neuen Tresor mit YubiKey anlegen</h3>
-        <p>Im Anmeldefenster <strong>Neuen Tresor anlegen</strong> wählen, unter <strong>YubiKey</strong> den Slot einstellen und auf <strong>YubiKey prüfen</strong> drücken. Steht dort „gefunden, Slot antwortet“, kann es weitergehen.</p>
-        <h3>3. Einen vorhandenen Tresor nachträglich schützen (oder den YubiKey entfernen)</h3>
-        <p>Tresor öffnen, dann in der Seitenleiste Rechtsklick auf den Tresor → <strong>Master-Passwort ändern</strong> (oder der Schlüssel-Knopf oben in der Liste). Neues Master-Passwort eingeben (das alte darf es auch sein), unter <strong>YubiKey</strong> den Slot wählen, prüfen, die Sicherung bestätigen und speichern. Zum Entfernen den Slot auf „Kein YubiKey“ stellen. Nach der Änderung öffnet die App den Tresor zur Kontrolle noch einmal; klappt das nicht, bleibt der alte Schlüssel erhalten.</p>
+        <p>Geht ein YubiKey verloren, lässt sich ein Ersatz mit dem Wiederherstellungscode im „Yubico Authenticator“ von <a href="https://www.yubico.com/support/download/">yubico.com</a> einrichten (HMAC-SHA1 Challenge-Response, Code als Geheimnis).</p>
+        <h3>Entsperren und entfernen</h3>
+        <p>Beim Entsperren genügt es, den YubiKey einzustecken. Stammt der Tresor aus KeePassXC, fragt das Anmeldefenster nach dem ersten Fehlversuch „Mit YubiKey geschützt?“. Zum Entfernen unter <strong>Einstellungen → Sicherheit</strong> beim Tresor auf <strong>Entfernen</strong> klicken und bestätigen.</p>
         <h3>Wichtig</h3>
         <ul>
           <li>Ohne den YubiKey lässt sich der Tresor nicht öffnen <strong>und nicht speichern</strong>, auch nicht mit richtigem Passwort.</li>
@@ -234,7 +234,7 @@ npx tauri build --bundles appimage   # Linux</code></pre>
         <h3>Windows warnt vor einem unbekannten Herausgeber</h3>
         <p>Die Windows-Version ist noch nicht code-signiert; die Signierung über die SignPath Foundation ist auf dem Weg. Bis dahin kann SmartScreen warnen.</p>
         <h3>Microsoft Defender meldet einen Trojaner</h3>
-        <p>Defenders KI-Scanner hält frische, unsignierte Builds manchmal fälschlich für Schadsoftware. Lade die App nur von der offiziellen GitHub-Releaseseite. Trag keine pauschale Ausnahme im Defender ein.</p>
+        <p>Defenders KI-Scanner hält frische, unsignierte Builds manchmal fälschlich für Schadsoftware. Lade die App nur aus dem Microsoft Store oder von der offiziellen GitHub-Releaseseite. Trag keine pauschale Ausnahme im Defender ein.</p>
         <h3>Das Fenster bleibt weiß</h3>
         <p>Stürzt die Anzeige ab (etwa nach Standby oder einem Grafiktreiber-Update), lädt die App die Seite neu oder baut das Fenster neu auf und sperrt dabei die offenen Tresore. Bleibt das Fenster trotzdem weiß, beende die App über Rechtsklick auf das Tray-Symbol → <strong>Beenden</strong> und melde den Fehler mit der Log-Datei.</p>
         <h3>Der Browser findet keine Einträge</h3>

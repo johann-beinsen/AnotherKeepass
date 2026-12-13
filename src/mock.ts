@@ -35,11 +35,11 @@ const items: DemoItem[] = [
     fields: [{ key: 'pin', value: '1234', kind: 'hidden' }],
   },
   {
-    id: '3', vault: 'work', type: 'login', title: 'Proton login', subtitle: 'team@proton.ch', pinned: true, modified: '2026-09-28',
+    id: '3', vault: 'work', type: 'login', title: 'Nordwind Mail', subtitle: 'team@nordwind.example', pinned: true, modified: '2026-09-28',
     fields: [
-      { key: 'username', value: 'team@proton.ch' },
+      { key: 'username', value: 'team@nordwind.example' },
       { key: 'password', value: 'Loam-Moss-47!', kind: 'hidden' },
-      { key: 'website', value: 'https://mail.proton.me/', kind: 'url' },
+      { key: 'website', value: 'https://mail.nordwind.example/', kind: 'url' },
     ],
   },
   {

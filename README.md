@@ -37,8 +37,9 @@ npx tauri dev        # desktop app with real .kdbx files
 
 ## Install and update
 
-Download the installer from the [releases](https://github.com/johann-beinsen/AnotherKeepass/releases).
-The app updates itself: it checks at start and once a day, downloads in the background and
+On Windows, install it from the [Microsoft Store](https://apps.microsoft.com/detail/9PCKF146N4SV), which also updates it. Or download
+the installer from the [releases](https://github.com/johann-beinsen/AnotherKeepass/releases).
+With the installer the app updates itself: it checks at start and once a day, downloads in the background and
 installs on a click (or on its own while idle in the tray). An update is installed only if
 it carries the project's update signature (minisign, public key in `src-tauri/tauri.conf.json`).
 
@@ -70,7 +71,7 @@ cd src-tauri && cargo test --lib
 ```
 
 Own browser extension: install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd)
-(Chrome, Edge, Brave and other Chromium browsers; the Firefox listing follows).
+(Chrome, Edge, Brave and other Chromium browsers) or from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/anotherkeepass-browser/).
 
 To build it yourself, `npm run extension` builds `extension/dist/chrome` and
 `extension/dist/firefox` (load unpacked) plus one zip per browser for the stores and the
@@ -125,8 +126,8 @@ No new features until 1.0, only fixes, checks and shipping. In this order:
    regular update.
 3. **YubiKey:** done. Setting it up and removing it in Settings > Security works on real
    hardware (tested with 0.7.0-beta.1).
-4. **Extension in the stores:** the Chrome Web Store listing is live and linked from the app, the
-   website and this README. Open: the Firefox listing on addons.mozilla.org.
+4. **Extension in the stores:** the Chrome Web Store and Firefox listings are live and linked from
+   the website and this README; the app links the Chrome Web Store so far.
 5. **0.7.0** once the listings are live.
 6. **Windows distribution:** the exe installer stays (the in-app updater only works there, and
    not everyone can use the Store). The unsigned MSIX goes to the Store only, not into the

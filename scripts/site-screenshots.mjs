@@ -64,7 +64,7 @@ await cdp('Page.enable');
 await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
 
 await start('dark');
-await click('Proton login'); await shot('app-dark');
+await click('Nordwind Mail'); await shot('app-dark');
 await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', modifiers: 2, windowsVirtualKeyCode: 75 });
 await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', modifiers: 2, windowsVirtualKeyCode: 75 });
 await sleep(600); await shot('palette-crop', await dialog());

@@ -84,7 +84,7 @@
       <dl class="facttable">
         <div><dt>Dateiformat</dt><dd>KDBX 4 (lesen und schreiben). KDBX 3.1 wird gelesen und beim ersten Speichern auf KDBX 4 gehoben; das Original bleibt als <code>.kdbx3-backup</code> liegen.</dd></div>
         <div><dt>Kompatibel mit</dt><dd>KeePassXC, KeePass2, KeePassDX und allen anderen Programmen, die KDBX 4 öffnen</dd></div>
-        <div><dt>Plattformen</dt><dd>Windows 10/11 (x64). Linux als AppImage (Vorschau). Kein macOS, keine Mobil-App.</dd></div>
+        <div><dt>Plattformen</dt><dd>Windows 10/11 (x64). Linux als .deb, .rpm, Flatpak und AppImage (Vorschau). Kein macOS, keine Mobil-App.</dd></div>
         <div><dt>Konto / Cloud</dt><dd>Nicht nötig. Tresore liegen als Dateien dort, wo du sie speicherst. Optional: Vaultwarden-Konto anbinden.</dd></div>
         <div><dt>Telemetrie</dt><dd>Keine. Netzwerkzugriffe nur für Update-Prüfung, Favicons, die optionale Leck-Prüfung und Vaultwarden – jeweils abschaltbar.</dd></div>
         <div><dt>Sprachen</dt><dd>Deutsch, Englisch, Französisch, Spanisch</dd></div>
@@ -126,7 +126,7 @@
         <div>
           <h3>Anbindungen</h3>
           <ul>
-            <li><a href="https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd">Eigene Browser-Erweiterung</a> für Chrome, Edge und Firefox: Logins, Karten, Adressen, Codes, Speichern, Passkeys</li>
+            <li><a href="#extension">Eigene Browser-Erweiterung</a> für Chrome, Edge und Firefox: Logins, Karten, Adressen, Codes, Speichern, Passkeys</li>
             <li>Vaultwarden-Konto als Tresor öffnen oder mit einer <code>.kdbx</code> synchron halten</li>
             <li>Import aus Bitwarden, 1Password, Proton Pass und KeePassXC (CSV)</li>
             <li>SSH-Schlüssel an den SSH-Agent weiterreichen (KeeAgent-kompatibel)</li>
@@ -246,13 +246,18 @@
           <h2 id="dl-title" class="h-sec">Download</h2>
           <span class="version" data-version-big>Neueste Version auf GitHub</span>
         </div>
-        <p class="muted" style="max-width:48ch;margin:0">Ohne Konto und ohne Registrierung. Die installierte App sucht täglich nach neuen Versionen und installiert sie auf Wunsch selbst (abschaltbar).</p>
+        <p class="muted" style="max-width:48ch;margin:0">Ohne Konto und ohne Registrierung. Aus dem Microsoft Store kommen Updates über den Store. Installer und AppImage suchen täglich nach neuen Versionen und installieren sie auf Wunsch selbst (abschaltbar).</p>
       </div>
 
       <div class="dl-list">
         <section class="dl-os"><h3>Windows</h3>
           <div class="dl-row">
-            <span class="dl-name">Installer (x64, Windows 10 / 11)<small data-size="win"></small></span>
+            <span class="dl-name">Microsoft Store (Windows 10 / 11)<small>empfohlen, Updates über den Store</small></span>
+            <a class="btn btn-primary dl-btn" href="https://apps.microsoft.com/detail/9PCKF146N4SV"><svg aria-hidden="true"><use href="#i-ext"/></svg>Microsoft Store</a>
+            <span class="dl-links"></span>
+          </div>
+          <div class="dl-row">
+            <span class="dl-name">Direkter Download: Installer (x64, Windows 10 / 11)<small data-size="win"></small></span>
             <a class="btn btn-primary dl-btn" href="https://github.com/johann-beinsen/AnotherKeepass/releases/latest" data-asset="win"><svg aria-hidden="true"><use href="#i-down"/></svg>Download</a>
             <span class="dl-links"><a href="https://github.com/johann-beinsen/AnotherKeepass/releases/latest" data-sig="win">Signatur</a><a href="https://github.com/johann-beinsen/AnotherKeepass/releases/latest/download/SHA256SUMS.txt">SHA-256</a></span>
           </div>
@@ -280,6 +285,19 @@
             <span class="dl-links"><a href="https://github.com/johann-beinsen/AnotherKeepass/releases/latest" data-sig="linux">Signatur</a><a href="https://github.com/johann-beinsen/AnotherKeepass/releases/latest/download/SHA256SUMS.txt">SHA-256</a></span>
           </div>
         </section>
+        <section class="dl-os" id="extension"><h3>Browser-Erweiterung</h3>
+          <p class="muted small">Füllt Logins aus der App in Webseiten ein. Sie braucht die installierte App.</p>
+          <div class="dl-row">
+            <span class="dl-name">Chrome, Edge, Brave und andere Chromium-Browser</span>
+            <a class="btn btn-primary dl-btn" href="https://chromewebstore.google.com/detail/anotherkeepass/ipnohcajjdlbmlobomlpokjhdefhjahd"><svg aria-hidden="true"><use href="#i-ext"/></svg>Chrome Web Store</a>
+            <span class="dl-links"></span>
+          </div>
+          <div class="dl-row">
+            <span class="dl-name">Firefox</span>
+            <a class="btn btn-primary dl-btn" href="https://addons.mozilla.org/firefox/addon/anotherkeepass-browser/"><svg aria-hidden="true"><use href="#i-ext"/></svg>Firefox Add-ons</a>
+            <span class="dl-links"></span>
+          </div>
+        </section>
         <section class="dl-os off"><h3>macOS</h3><p class="muted small">Eine Version für macOS ist geplant.</p></section>
       </div>
 
@@ -289,8 +307,6 @@
           <ul>
             <li>Weil der Installer noch nicht code-signiert ist, warnt Windows SmartScreen vor einem unbekannten Herausgeber.</li>
             <li>Microsoft Defender meldet frische, unsignierte Builds gelegentlich fälschlich.</li>
-            <li>Von 0.2.2 oder älter: einmal von Hand mit dem Installer auf die neue Version aktualisieren. Danach kommen Updates aus der App.</li>
-            <li>Beim Update von 0.1.0: einmal von Hand deinstallieren, App-Daten behalten.</li>
           </ul>
         </div>
         <div>
