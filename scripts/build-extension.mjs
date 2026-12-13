@@ -38,7 +38,11 @@ for (const browser of ['chrome', 'firefox']) {
   mkdirSync(join(dir, 'icons'), { recursive: true });
   cpSync(common, dir, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(root, `manifest.${browser}.json`), 'utf8'));
-  manifest.version = version.split('-')[0]; // browsers only take numbers (0.7.0-beta.1 → 0.7.0)
+  // browsers only take numbers, and every upload needs a higher one than the last: a 4th number,
+  // the beta's own (0.7.0-beta.2 → 0.7.0.2) or 100 for the release itself, which tops its betas
+  const [release, pre] = version.split('-');
+  manifest.version = `${release}.${pre ? Number(pre.split('.').pop()) : 100}`;
+  if (browser === 'chrome') manifest.version_name = version; // what Chrome shows; Firefox warns about it
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   for (const f of ['popup.html', 'popup.css']) cpSync(join(root, f), join(dir, f));
   cpSync(join(root, '_locales'), join(dir, '_locales'), { recursive: true });
