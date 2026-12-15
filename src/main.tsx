@@ -4,6 +4,7 @@ import '@fontsource-variable/roboto-flex/wght.css'
 import './index.css'
 import App from './App.tsx'
 import QuickApp from './QuickApp.tsx'
+import AskApp from './AskApp.tsx'
 import { backend } from './backend'
 
 // unexpected UI errors go to the app log file (desktop), so problems can be traced later
@@ -12,7 +13,7 @@ window.addEventListener('unhandledrejection', e => backend.log('error', `unhandl
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {new URLSearchParams(location.search).has('quick') ? <QuickApp /> : <App />}
+    {new URLSearchParams(location.search).has('quick') ? <QuickApp /> : new URLSearchParams(location.search).has('ask') ? <AskApp /> : <App />}
   </StrictMode>,
 )
 requestAnimationFrame(() => backend.log('info', `ui ready after ${Math.round(performance.now())} ms`))

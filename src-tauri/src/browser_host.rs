@@ -12,7 +12,7 @@ use std::{
 };
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 use tokio::sync::broadcast;
 
 use crate::{
@@ -39,18 +39,79 @@ pub fn notify(action: &str) {
 
 // ---------------------------------------------------------------- app host
 
+/// The small window that carries the extension's questions (new connection, access, passkeys…):
+/// it opens on the screen the mouse is on, whatever the main window is doing.
+const ASK_LABEL: &str = "ask";
+const ASK_WIDTH: f64 = 480.0;
+
 pub struct AppHost {
     app: AppHandle,
     pending: Mutex<HashMap<u64, mpsc::Sender<Option<Value>>>>,
+    /// questions the user has not answered yet (the window fetches them when it opens)
+    shown: Mutex<Vec<(u64, Value)>>,
     next: AtomicU64,
     pub active: Mutex<Option<String>>,
     known: Browsers,
 }
 
 impl AppHost {
+    /// Shows a question in the small window (opening it if needed). False if the window cannot be
+    /// made: the main window takes the question then.
+    fn show_in_window(&self, payload: &Value) -> bool {
+        if let Some(w) = self.app.get_webview_window(ASK_LABEL) {
+            let _ = self.app.emit("akp-ask-new", payload);
+            let _ = w.set_focus();
+            return true;
+        }
+        match self.create_window() {
+            Ok(()) => true,
+            Err(e) => {
+                log::warn!("question window: {e}");
+                false
+            }
+        }
+    }
+
+    fn create_window(&self) -> tauri::Result<()> {
+        let w = WebviewWindowBuilder::new(&self.app, ASK_LABEL, WebviewUrl::App("index.html?ask=1".into()))
+            .title("AnotherKeepass")
+            .inner_size(ASK_WIDTH, 300.0)
+            .resizable(false)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .center()
+            .focused(true)
+            .content_protected(desktop::prefs(&self.app).screen_protect)
+            .build()?;
+        // the screen with the mouse (no cursor position on Wayland: stays centred)
+        if let Some(m) = self.app.cursor_position().ok().and_then(|p| self.app.monitor_from_point(p.x, p.y).ok().flatten()) {
+            let (pos, size, scale) = (m.position(), m.size(), m.scale_factor());
+            let x = pos.x + (size.width as i32 - (ASK_WIDTH * scale) as i32) / 2;
+            let y = pos.y + (size.height as i32 - (300.0 * scale) as i32) / 2;
+            w.set_position(PhysicalPosition::new(x, y))?;
+        }
+        w.set_focus()
+    }
+
+    fn close_window(&self) {
+        if let Some(w) = self.app.get_webview_window(ASK_LABEL) {
+            let _ = w.destroy();
+        }
+    }
+
     pub fn new(app: AppHandle) -> Self {
         let file = desktop::config_path().map(|f| f.with_file_name("browsers.json"));
-        Self { app, pending: Mutex::default(), next: AtomicU64::new(1), active: Mutex::default(), known: Browsers::load(file) }
+        Self {
+            app,
+            pending: Mutex::default(),
+            shown: Mutex::default(),
+            next: AtomicU64::new(1),
+            active: Mutex::default(),
+            known: Browsers::load(file),
+        }
     }
 }
 
@@ -101,13 +162,25 @@ impl Host for AppHost {
             Ask::PasskeyGet { rp_id, entries } => json!({ "id": id, "kind": "passkeyGet", "rpId": rp_id, "entries": entries }),
             Ask::Fill { what, title, site } => json!({ "id": id, "kind": "fill", "what": what, "title": title, "site": site }),
         };
-        let _ = self.app.emit("akp-browser-ask", payload);
-        desktop::show_main(&self.app);
+        if let Ok(mut s) = self.shown.lock() {
+            s.push((id, payload.clone()));
+        }
+        if !self.show_in_window(&payload) {
+            let _ = self.app.emit("akp-browser-ask", payload);
+            desktop::show_main(&self.app);
+        }
         // the extension waits as well; give the user two minutes
         let answer = rx.recv_timeout(Duration::from_secs(120)).ok().flatten();
         // still pending = nobody answered in time: take the dialog away, a late click would go nowhere
         if self.pending.lock().ok()?.remove(&id).is_some() {
             let _ = self.app.emit("akp-browser-ask-gone", id);
+        }
+        let none_left = self.shown.lock().map(|mut s| {
+            s.retain(|(i, _)| *i != id);
+            s.is_empty()
+        });
+        if none_left.unwrap_or(true) {
+            self.close_window();
         }
         answer
     }
@@ -127,6 +200,31 @@ impl Host for AppHost {
     }
     fn entry_used(&self, v: &mut OpenVault, vault: &str, id: keepass::db::EntryId) {
         crate::vault::mark_used(&self.app, v, vault, id);
+    }
+}
+
+/// The question window asks for what is waiting when it has loaded.
+#[tauri::command]
+pub fn browser_asks_pending(host: tauri::State<'_, Arc<AppHost>>) -> Vec<Value> {
+    host.shown.lock().map(|s| s.iter().map(|(_, p)| p.clone()).collect()).unwrap_or_default()
+}
+
+/// The question window fits itself to its content (height in logical pixels), staying centred.
+#[tauri::command]
+pub fn ask_fit(app: AppHandle, height: f64) {
+    let Some(w) = app.get_webview_window(ASK_LABEL) else { return };
+    let height = height.clamp(160.0, 720.0);
+    let (Ok(pos), Ok(size), Ok(scale)) = (w.outer_position(), w.outer_size(), w.scale_factor()) else { return };
+    let (cx, cy) = (pos.x + size.width as i32 / 2, pos.y + size.height as i32 / 2);
+    let _ = w.set_size(LogicalSize::new(ASK_WIDTH, height));
+    let _ = w.set_position(PhysicalPosition::new(cx - (ASK_WIDTH * scale / 2.0) as i32, cy - (height * scale / 2.0) as i32));
+}
+
+/// Nothing is waiting any more (the window opened after the last question was gone).
+#[tauri::command]
+pub fn ask_close(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(ASK_LABEL) {
+        let _ = w.destroy();
     }
 }
 

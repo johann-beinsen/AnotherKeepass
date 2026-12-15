@@ -16,6 +16,9 @@
   suggestions open under the same field as the extension's list and can cover it; the switch
   turns off saving and filling of passwords, addresses and cards in the browser itself (after
   asking for the permission to do so) and gives these settings back when turned off.
+- **The browser extension's questions open in a small window on the screen the mouse is on**
+  (new connection, access to logins, saving a passkey, cards), like the quick search, instead of
+  bringing the main window to the front. Esc says no.
 - **The log says how each passkey request ended** (site and error code, no keys), so a request
   that ends in the browser's own dialog can be traced.
 
