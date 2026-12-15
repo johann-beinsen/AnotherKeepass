@@ -5,6 +5,9 @@
 - **Settings > Browser and filling links to Firefox Add-ons** next to the Chrome Web Store.
 - **Fixed: the YubiKey recovery code hint** said a replacement key could be set up in the app.
   It is done with Yubico Authenticator.
+- **New logins start with an empty password field**, ready for pasting one; "Generate password"
+  fills it. The old behaviour is the setting General > Entries > "Suggest a password for new
+  logins" (now off for new installations; existing settings are kept).
 
 ## 0.7.0
 

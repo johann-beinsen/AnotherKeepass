@@ -29,7 +29,7 @@ export const DEFAULTS = {
   backupPath: '{DB_FILENAME}.old.kdbx',
   // General · entries
   confirmTrash: true,
-  generateForNew: true,
+  generateForNew: false,
   copyOnDoubleClick: false,
   urlDoubleClick: 'open',
   minimizeOnUrl: false,
