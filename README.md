@@ -115,27 +115,12 @@ Done: KDBX core, entry lifecycle, desktop integration, own browser extension, Va
 import, hardening, auto-update. Confirmed by hand on Windows: master key change, in-app
 update, the extension with the exe and the Store version, Vaultwarden against a real server.
 
-### Before 1.0 (Windows release)
+### 1.0 (Windows release)
 
-No new features until 1.0, only fixes, checks and shipping. In this order:
-
-1. **CI green again:** a Clippy error that only shows on Linux
-   (`src-tauri/src/vault/yubikey.rs`) and six `cargo audit` advisories in dependencies. Until
-   it is green, the KeePassXC check in CI does not run either.
-2. **0.7.0-beta.1:** the changes to the browser extension go out as a beta first, not as a
-   regular update.
-3. **YubiKey:** done. Setting it up and removing it in Settings > Security works on real
-   hardware (tested with 0.7.0-beta.1).
-4. **Extension in the stores:** the Chrome Web Store and Firefox listings are live and linked from
-   the website and this README, and from the app as of the next release.
-5. **0.7.0** once the listings are live.
-6. **Windows distribution:** the exe installer stays (the in-app updater only works there, and
-   not everyone can use the Store). The unsigned MSIX goes to the Store only, not into the
-   public release. SignPath signing if it is approved in time, otherwise 1.0 ships an unsigned
-   exe. No build for Windows before 10.
-7. **Remaining checks:** Vaultwarden SSO against a real server (or label SSO experimental), a
-   pass with the NVDA screen reader, French and Spanish proofread. Linux stays a preview.
-8. **1.0.0-rc.1** through the beta channel, three weeks of fixes only, then 1.0.0.
+Done: CI, YubiKey, extension in the stores, passkeys, Windows distribution. What is left before
+1.0.0 is checks, no new features: Vaultwarden SSO against a real server (or label SSO
+experimental), a pass with the NVDA screen reader, French and Spanish proofread. Linux stays a
+preview. There is no release candidate; 1.0.0 follows the local tests directly.
 
 ### After 1.0
 

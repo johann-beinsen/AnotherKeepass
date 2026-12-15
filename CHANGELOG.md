@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - **Settings > Browser and filling links to Firefox Add-ons** next to the Chrome Web Store.
 - **Fixed: the YubiKey recovery code hint** said a replacement key could be set up in the app.
@@ -21,6 +21,8 @@
   bringing the main window to the front. Esc says no.
 - **The log says how each passkey request ended** (site and error code, no keys), so a request
   that ends in the browser's own dialog can be traced.
+- **Linux stays a preview.** Some features depend on Windows interfaces (Windows Hello, the
+  update installer, parts of Auto-Type) and are missing or untested there.
 
 ## 0.7.0
 
