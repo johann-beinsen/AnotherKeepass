@@ -117,13 +117,14 @@ update, the extension with the exe and the Store version, Vaultwarden against a 
 
 ### 1.0 (Windows release)
 
-Done: CI, YubiKey, extension in the stores, passkeys, Windows distribution. What is left before
-1.0.0 is checks, no new features: Vaultwarden SSO against a real server (or label SSO
-experimental), a pass with the NVDA screen reader, French and Spanish proofread. Linux stays a
-preview. There is no release candidate; 1.0.0 follows the local tests directly.
+Windows is the supported platform; the Windows exe is not code-signed yet (SignPath is applied
+for) and Linux stays a preview. Vaultwarden SSO has only been tried against a mock server and
+the screen reader pass (NVDA) is still to be done; anything found there is handled as a bug.
 
 ### After 1.0
 
+- Code signing for the Windows exe (SignPath Foundation).
+- Vaultwarden SSO against a real server; a screen reader pass with NVDA.
 - macOS: active window for Auto-Type, screen lock signals.
 - Linux: Secret Service for the "remember 2FA" token (without it the token is not stored),
   unlock through Polkit.

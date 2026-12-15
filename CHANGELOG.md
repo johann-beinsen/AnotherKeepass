@@ -27,6 +27,9 @@
   that ends in the browser's own dialog can be traced.
 - **Linux stays a preview.** Some features depend on Windows interfaces (Windows Hello, the
   update installer, parts of Auto-Type) and are missing or untested there.
+- **Known limits at 1.0:** the Windows exe is not code-signed yet (SmartScreen may warn; the Store
+  version is signed by Microsoft), Vaultwarden SSO has only been tried against a mock server, and a
+  screen reader pass is still to be done.
 
 ## 0.7.0
 
