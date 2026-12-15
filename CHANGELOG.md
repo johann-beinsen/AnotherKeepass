@@ -19,6 +19,10 @@
 - **The browser extension's questions open in a small window on the screen the mouse is on**
   (new connection, access to logins, saving a passkey, cards), like the quick search, instead of
   bringing the main window to the front. Esc says no.
+- **Fields with one possible shape keep it while you type.** Card number in groups (4-6-5 for
+  American Express), expiry as MM/YY with the slash set by itself (no month 13), CVC and PIN only
+  digits (CVC three, four for American Express), IBAN in groups of four, port only digits. Pasted
+  text is cleaned the same way; saved values are left alone until edited.
 - **The log says how each passkey request ended** (site and error code, no keys), so a request
   that ends in the browser's own dialog can be traced.
 - **Linux stays a preview.** Some features depend on Windows interfaces (Windows Hello, the

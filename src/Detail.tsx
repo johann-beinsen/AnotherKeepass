@@ -16,6 +16,7 @@ import { TotpSetup } from './TotpSetup';
 import { useContextMenu } from './ContextMenu';
 import { today } from './ui';
 import { exampleFor } from './examples';
+import { maskFor } from './masks';
 import { ItemAvatar } from './ItemList';
 
 export const Generator = lazy(() => import('./GeneratorDialog'));
@@ -179,8 +180,8 @@ function FieldRow({ t, f, prefs, onCopy, reveal, totp, onEdit, strength }: {
   );
 }
 
-function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
-  t: Strings; f: Field; prefs: Prefs; title: string; onChange: (f: Field) => void; onRemove?: () => void;
+function EditRow({ t, f, siblings, prefs, title, onChange, onRemove, onCopy }: {
+  t: Strings; f: Field; siblings: Field[]; prefs: Prefs; title: string; onChange: (f: Field) => void; onRemove?: () => void;
   onCopy: (text: string, what: string) => void;
 }) {
   const [shown, setShown] = useState(!prefs.hideInEdit);
@@ -188,6 +189,7 @@ function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
   const canGenerate = f.key === 'password' || (f.kind === 'hidden' && !f.key);
   const type = f.kind === 'date' ? 'date' : f.kind === 'url' ? 'url' : isSecret(f) && !shown ? 'password' : 'text';
   const example = exampleFor(prefs.lang, f) || undefined;
+  const mask = maskFor(f, siblings);
   return (
     <div className="field">
       <Icon n={fieldIcon(f)} />
@@ -207,7 +209,8 @@ function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
           </TotpSetup>
         ) : (
           <input className={'val edit' + (isSecret(f) ? ' mono' : '')} type={type} value={f.value} aria-label={fieldName(t, f)}
-            placeholder={example} autoComplete="off" spellCheck={false} onChange={e => onChange({ ...f, value: e.target.value })} />
+            placeholder={example} autoComplete="off" spellCheck={false} inputMode={mask?.inputMode}
+            onChange={e => onChange({ ...f, value: mask ? mask.apply(e.target.value, f.value) : e.target.value })} />
         )}
       </div>
       <div className="tools">
@@ -405,7 +408,7 @@ export function Detail({ t, item, vault: v, folders, isNew, prefs, onCopyField, 
         <div className={'fields' + (draft ? ' editing' : '')}>
           {draft
             ? d.fields.map((f, idx) => (
-              <EditRow key={idx} t={t} f={f} prefs={prefs} title={d.title} onCopy={onCopyText} onChange={nf => setField(idx, nf)}
+              <EditRow key={idx} t={t} f={f} siblings={d.fields} prefs={prefs} title={d.title} onCopy={onCopyText} onChange={nf => setField(idx, nf)}
                 onRemove={f.key ? undefined : () => patch({ fields: d.fields.filter((_, i) => i !== idx) })} />
             ))
             : viewFields.map(f => (
