@@ -161,7 +161,13 @@ a.ext:hover .ext-i { opacity: 1; }
 }
 .menu-panel a:hover, .menu-panel a:focus-visible { background: rgba(255, 255, 255, .08); }
 
-@media (max-width: 860px) {
+/* the full row needs about 1250px: narrower, the links move closer and GitHub shows only its
+   icon; below that the menu takes over (before the row would push the page sideways) */
+@media (max-width: 1300px) {
+  .nav a { padding-inline: 10px; }
+  .nav .ext span { display: none; }
+}
+@media (max-width: 1160px) {
   .nav { display: none; }
   .menu { display: block; }
 }

@@ -116,6 +116,12 @@
   "passkeysHint": {
     "message": "Los sitios que piden una llave de acceso la obtienen de tu bóveda. Las llaves de seguridad y el móvil siguen funcionando."
   },
+  "browserFillOff": {
+    "message": "Autorrelleno del navegador desactivado"
+  },
+  "browserFillOffHint": {
+    "message": "Sus sugerencias de contraseñas y direcciones ya no tapan esta lista. Desactiva en el propio navegador el guardado y el relleno de contraseñas, direcciones y tarjetas."
+  },
   "neverList": {
     "message": "Nunca preguntar para guardar en"
   },
@@ -127,6 +133,9 @@
   },
   "lock": {
     "message": "Bloquear bóveda"
+  },
+  "popupSettings": {
+    "message": "Ajustes de este navegador"
   },
   "hiddenField": {
     "message": "Este campo está oculto o tapado por otro elemento, así que no se ha rellenado nada."

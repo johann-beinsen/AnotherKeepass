@@ -116,6 +116,12 @@
   "passkeysHint": {
     "message": "Les sites qui demandent une clé d’accès la reçoivent de votre coffre. Les clés de sécurité et le téléphone fonctionnent toujours."
   },
+  "browserFillOff": {
+    "message": "Remplissage du navigateur désactivé"
+  },
+  "browserFillOffHint": {
+    "message": "Ses suggestions de mots de passe et d’adresses ne couvrent plus cette liste. Désactive l’enregistrement et le remplissage des mots de passe, adresses et cartes dans le navigateur lui-même."
+  },
   "neverList": {
     "message": "Jamais proposer d’enregistrer sur"
   },
@@ -127,6 +133,9 @@
   },
   "lock": {
     "message": "Verrouiller le coffre"
+  },
+  "popupSettings": {
+    "message": "Réglages pour ce navigateur"
   },
   "hiddenField": {
     "message": "Ce champ est masqué ou recouvert par autre chose : rien n’a été rempli."

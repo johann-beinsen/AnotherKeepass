@@ -8,6 +8,16 @@
 - **New logins start with an empty password field**, ready for pasting one; "Generate password"
   fills it. The old behaviour is the setting General > Entries > "Suggest a password for new
   logins" (now off for new installations; existing settings are kept).
+- **Empty fields show an example** while editing: what goes in and in which format, such as
+  "1234 1234 1234 1234" and "MM/YY" for cards, for every entry type and template, in all four
+  languages.
+- **Extension: the switches moved behind a gear** next to the lock in the popup.
+- **Extension: "Browser's own autofill off"**, a new switch behind the gear. The browser's own
+  suggestions open under the same field as the extension's list and can cover it; the switch
+  turns off saving and filling of passwords, addresses and cards in the browser itself (after
+  asking for the permission to do so) and gives these settings back when turned off.
+- **The log says how each passkey request ended** (site and error code, no keys), so a request
+  that ends in the browser's own dialog can be traced.
 
 ## 0.7.0
 

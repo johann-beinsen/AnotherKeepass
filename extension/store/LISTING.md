@@ -97,6 +97,7 @@ Fill in and save logins, cards and addresses from the user's AnotherKeepass pass
 - `activeTab`: fill the login the user picks in the toolbar popup or with the keyboard shortcut into the current tab.
 - `scripting`: put the picked login into the page's fields when the user picks it in the popup.
 - `storage`: keep the connection key to each vault, the sites where the user chose "Never save", and the passkey switch, locally in the browser.
+- `privacy` (optional, requested only when the user turns on "Browser's own autofill off" in the popup): switch off the browser's own password saving and address/card autofill, whose suggestions open under the same field as the extension's list. Turning the switch off again hands the settings back to the browser.
 - Host permissions (`http://*/*`, `https://*/*`): recognise sign-in, sign-up, payment and address fields on any website the user signs in to, show the list of matching logins there and offer to save new logins. Logins are needed on any site, so no list of sites is possible.
 - Remote code: No. All code is in the package; the only connection is a WebSocket to the AnotherKeepass app on 127.0.0.1.
 

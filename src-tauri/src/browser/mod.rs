@@ -300,11 +300,29 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         "akp-copy" => copy(host, s, p),
         _ => Err(E_INCORRECT_ACTION),
     };
+    if action.starts_with("passkeys-") {
+        note_passkey(&action, p, &result);
+    }
 
     match result {
         Ok(m) => reply(&action, &cbox, &nonce, m),
         Err(code) => error_reply(&action, code),
     }
+}
+
+/// Says in the log how a passkey request ended: the site and an error code, never keys or names.
+/// Without it a refused request only shows as the browser's own dialog (Windows Hello).
+fn note_passkey(action: &str, p: &Value, result: &ActionResult) {
+    let site = p["origin"].as_str().and_then(|o| url::Url::parse(o).ok()).and_then(|u| u.host_str().map(String::from)).unwrap_or_default();
+    let outcome = match result {
+        Ok(m) => match m.get("response") {
+            Some(r) if r["id"].is_string() => "done".to_string(),
+            Some(r) => format!("refused, code {}", r["errorCode"]),
+            None => "no answer".to_string(),
+        },
+        Err(code) => format!("error {code}"),
+    };
+    log::info!("{action} {site}: {outcome}");
 }
 
 /// A successful answer: encrypted, with the request's nonce + 1.

@@ -15,6 +15,9 @@ header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-
 header img { width: 22px; height: 22px; }
 header span { flex: 1; }
 header .icon-btn { margin: -6px -6px -6px 0; }
+header .icon-btn + .icon-btn { margin-left: 2px; }
+.icon-btn.on { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+footer:not([hidden]) { animation: rise .22s var(--ease) both; }
 [hidden] { display: none !important; }
 main { padding: 0 14px 14px; }
 main > :not(.logins) { animation: rise .24s var(--ease) both; }
@@ -45,7 +48,7 @@ main > :not(.logins) { animation: rise .24s var(--ease) both; }
 .icon-btn svg { width: 18px; height: 18px; fill: currentColor; vertical-align: middle; }
 .banner { margin: 0 14px 12px; padding: 4px 12px 12px; border-radius: 14px; background: var(--surface-high);
   animation: rise .26s var(--ease) both; }
-footer { padding: 10px 14px 14px; border-top: 1px solid color-mix(in srgb, var(--outline) 35%, transparent); }
+footer { margin: 0 14px 14px; padding: 12px; border-radius: 14px; background: var(--surface-high); }
 .opt { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .opt + .opt { margin-top: 10px; }
 .opt span { flex: 1; display: grid; }

@@ -116,6 +116,12 @@
   "passkeysHint": {
     "message": "Websites asking for a passkey get it from your vault. Security keys and phones still work."
   },
+  "browserFillOff": {
+    "message": "Browser's own autofill off"
+  },
+  "browserFillOffHint": {
+    "message": "Its password and address suggestions no longer cover this list. Turns off saving and filling of passwords, addresses and cards in the browser itself."
+  },
   "neverList": {
     "message": "Never asked to save on"
   },
@@ -127,6 +133,9 @@
   },
   "lock": {
     "message": "Lock vault"
+  },
+  "popupSettings": {
+    "message": "Settings for this browser"
   },
   "hiddenField": {
     "message": "This field is hidden or covered by something else, so nothing was filled in."

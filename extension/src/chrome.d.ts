@@ -28,8 +28,17 @@ declare namespace chrome {
     const onChanged: { addListener(cb: (changes: Record<string, unknown>, area: string) => void): void };
   }
   namespace permissions {
-    function contains(p: { origins: string[] }): Promise<boolean>;
-    function request(p: { origins: string[] }): Promise<boolean>;
+    function contains(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
+    function request(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
+  }
+  /** optional permission "privacy": the browser's own password manager and autofill */
+  namespace privacy {
+    type Setting = {
+      get(d: object): Promise<{ value: boolean; levelOfControl: string }>;
+      set(d: { value: boolean }): Promise<void>;
+      clear(d: object): Promise<void>;
+    };
+    const services: { passwordSavingEnabled?: Setting; autofillAddressEnabled?: Setting; autofillCreditCardEnabled?: Setting } | undefined;
   }
   namespace commands {
     const onCommand: { addListener(cb: (command: string) => void): void };

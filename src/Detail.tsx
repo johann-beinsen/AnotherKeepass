@@ -15,6 +15,7 @@ import { previewable } from './ui';
 import { TotpSetup } from './TotpSetup';
 import { useContextMenu } from './ContextMenu';
 import { today } from './ui';
+import { exampleFor } from './examples';
 import { ItemAvatar } from './ItemList';
 
 export const Generator = lazy(() => import('./GeneratorDialog'));
@@ -186,6 +187,7 @@ function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
   const [gen, setGen] = useState(false);
   const canGenerate = f.key === 'password' || (f.kind === 'hidden' && !f.key);
   const type = f.kind === 'date' ? 'date' : f.kind === 'url' ? 'url' : isSecret(f) && !shown ? 'password' : 'text';
+  const example = exampleFor(prefs.lang, f) || undefined;
   return (
     <div className="field">
       <Icon n={fieldIcon(f)} />
@@ -196,7 +198,7 @@ function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
         )}
         {f.key && MULTILINE.has(f.key) ? (
           // textarea keeps newlines; <input> would strip them on save
-          <textarea className="val edit" rows={4} value={f.value} aria-label={fieldName(t, f)}
+          <textarea className="val edit" rows={4} value={f.value} aria-label={fieldName(t, f)} placeholder={example}
             onChange={e => onChange({ ...f, value: e.target.value })} />
         ) : f.kind === 'totp' ? (
           <TotpSetup t={t} value={f.value} title={title} onChange={value => onChange({ ...f, value })}>
@@ -205,7 +207,7 @@ function EditRow({ t, f, prefs, title, onChange, onRemove, onCopy }: {
           </TotpSetup>
         ) : (
           <input className={'val edit' + (isSecret(f) ? ' mono' : '')} type={type} value={f.value} aria-label={fieldName(t, f)}
-            autoComplete="off" spellCheck={false} onChange={e => onChange({ ...f, value: e.target.value })} />
+            placeholder={example} autoComplete="off" spellCheck={false} onChange={e => onChange({ ...f, value: e.target.value })} />
         )}
       </div>
       <div className="tools">

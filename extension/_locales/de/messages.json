@@ -116,6 +116,12 @@
   "passkeysHint": {
     "message": "Websites, die einen Passkey verlangen, bekommen ihn aus deinem Tresor. Sicherheitsschlüssel und Handy gehen weiterhin."
   },
+  "browserFillOff": {
+    "message": "Eigenes Ausfüllen des Browsers aus"
+  },
+  "browserFillOffHint": {
+    "message": "Seine Vorschläge für Passwörter und Adressen überdecken diese Liste dann nicht mehr. Schaltet im Browser selbst das Speichern und Ausfüllen von Passwörtern, Adressen und Karten ab."
+  },
   "neverList": {
     "message": "Nie zum Speichern fragen auf"
   },
@@ -127,6 +133,9 @@
   },
   "lock": {
     "message": "Tresor sperren"
+  },
+  "popupSettings": {
+    "message": "Einstellungen für diesen Browser"
   },
   "hiddenField": {
     "message": "Dieses Feld ist versteckt oder verdeckt, deshalb wurde nichts eingetragen."

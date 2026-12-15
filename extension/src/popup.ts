@@ -17,6 +17,7 @@ const PATHS: Record<string, string> = {
   person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   key: 'M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
   timer: 'M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z',
+  gear: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
   lock: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
 };
 const icon = (name: string) => {
@@ -44,7 +45,18 @@ const ALL_SITES = { origins: ['http://*/*', 'https://*/*'] };
 // lock button in the header, shown while the vault is open and this browser connected
 const lockBtn = iconButton('lock', t('lock'), async () => { await ask({ type: 'lock' }); render(); });
 lockBtn.hidden = true;
-document.querySelector('header')!.append(lockBtn);
+// the switches below the list stay folded away behind the gear until asked for
+const foot = document.querySelector('footer')!;
+foot.hidden = true;
+const gearBtn = iconButton('gear', t('popupSettings'), b => {
+  foot.hidden = !foot.hidden;
+  b.setAttribute('aria-expanded', String(!foot.hidden));
+  b.classList.toggle('on', !foot.hidden);
+});
+gearBtn.setAttribute('aria-expanded', 'false');
+gearBtn.setAttribute('aria-controls', 'settings');
+foot.id = 'settings';
+document.querySelector('header')!.append(lockBtn, gearBtn);
 
 let rendering = 0;
 async function render(unlock = false) {
@@ -116,19 +128,43 @@ function toggle(label: string, hint: string, checked: boolean, change: (on: bool
   return el('label', { className: 'opt' }, el('span', {}, el('b', { textContent: label }), el('small', { textContent: hint })), box);
 }
 
-/** Settings below the list: this site and passkeys on/off, sites where saving was turned off.
+// ---- the browser's own password manager and autofill: its suggestions open under the same field
+// as our list and cover it. Switched off only on request, with the optional permission "privacy";
+// switching back hands the settings back to the browser (and the user's own choice there).
+const PRIVACY = { permissions: ['privacy'] };
+const browserFill = () => {
+  const s = chrome.privacy?.services;
+  return [s?.passwordSavingEnabled, s?.autofillAddressEnabled, s?.autofillCreditCardEnabled].filter(x => !!x);
+};
+async function browserFillOff(): Promise<boolean> {
+  if (!(await chrome.permissions.contains(PRIVACY).catch(() => false))) return false;
+  const [first] = browserFill();
+  const r = await first?.get({}).catch(() => null);
+  return !!r && r.value === false && r.levelOfControl === 'controlled_by_this_extension';
+}
+async function setBrowserFill(off: boolean): Promise<boolean> {
+  if (off && !(await chrome.permissions.request(PRIVACY).catch(() => false))) return false;
+  for (const s of browserFill()) await (off ? s.set({ value: false }) : s.clear({})).catch(() => {});
+  return off ? browserFillOff() : true;
+}
+
+/** Settings behind the gear: this site and passkeys on/off, sites where saving was turned off.
  *  Everything else is set in the app (Settings > Browser and filling). */
 async function footer() {
   const f = document.querySelector('footer')!;
   const s = await chrome.storage.local.get('passkeys');
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const site = tab?.url?.startsWith('http') ? new URL(tab.url).host : '';
-  const off = site ? await ask<string[]>({ type: 'offSites' }) : [];
+  const off = (site ? await ask<string[] | null>({ type: 'offSites' }) : null) ?? [];
   const opts = [
     ...(site ? [toggle(t('siteOn'), site, !off.includes(site), on => ask({ type: 'setSite', host: site, off: !on }))] : []),
     toggle(t('passkeys'), t('passkeysHint'), s.passkeys !== false, on => chrome.storage.local.set({ passkeys: on })),
+    toggle(t('browserFillOff'), t('browserFillOffHint'), await browserFillOff(), async on => {
+      // refused permission or a setting the browser's policy locks: show how it really is
+      if ((await setBrowserFill(on)) !== on || on !== (await browserFillOff())) footer();
+    }),
   ];
-  const never = await ask<string[]>({ type: 'neverSave' });
+  const never = (await ask<string[] | null>({ type: 'neverSave' })) ?? [];
   const list = never.length ? [el('p', { className: 'label', textContent: t('neverList') }), el('ul', { className: 'never' }, ...never.map(h => {
     const li = el('li', {}, el('span', { textContent: h }), button(t('forget'), async () => { await ask({ type: 'forgetNever', host: h }); footer(); }, 'link'));
     return li;
