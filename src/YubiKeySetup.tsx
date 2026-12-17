@@ -1,4 +1,4 @@
-// YubiKey for a vault, set up from the settings: find the key, set up its slot 2 if it is empty
+// YubiKey for a vault, set up from the settings: find the key, set up a free slot (2 first, else 1)
 // (with a recovery code and an optional second key), then confirm with the master password.
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -66,7 +66,9 @@ function YubiKeySetup({ t, vault, onClose, onDone }: {
 
   const explain = (e: unknown) => {
     const s = String(e);
-    if (s.includes('slot2_used')) return t.ykSlotUsed;
+    if (s.includes('slots_used')) return t.ykSlotUsed;
+    const one = s.match(/slot_used_(\d)/);
+    if (one) return t.ykSecondSlotUsed.replace('{s}', one[1]);
     if (s.includes('yubikey:firmware')) return t.ykOld;
     if (errorCode(e) === 'wrong_key') return t.wrongKey;
     if (errorCode(e) === 'yubikey') return yubikeyError(t, e);
@@ -84,13 +86,14 @@ function YubiKeySetup({ t, vault, onClose, onDone }: {
     setSlot(String(d.slots.find(s => s.hmac)?.slot ?? ''));
   });
   const program = () => work(async () => {
-    setCode(await backend.yubikeyProgram());
-    setSlot('2');
+    const r = await backend.yubikeyProgram();
+    setCode(r.code);
+    setSlot(String(r.slot));
     setStep('code');
   });
   const programSecond = () => work(async () => {
     setSecond('');
-    await backend.yubikeyProgram(code);
+    await backend.yubikeyProgram(code, Number(slot));
     const d = await backend.yubikeyDetect();
     setSecond(t.ykSecondDone.replace('{n}', String(d.serial)));
   });
@@ -120,10 +123,10 @@ function YubiKeySetup({ t, vault, onClose, onDone }: {
           <>
             {!found && <p className="dialog-body">{t.ykPlugIn}</p>}
             {found && ready && <p className="form-note ok" role="status"><Icon n="check_circle" />{t.ykReady.replace('{n}', String(found.serial)).replace('{s}', String(ready.slot))}</p>}
-            {found && !ready && found.canProgram && <p className="dialog-body" role="status">{t.ykFree.replace('{n}', String(found.serial))}</p>}
+            {found && !ready && found.canProgram && <p className="dialog-body" role="status">{t.ykFree.replace('{n}', String(found.serial)).replace('{s}', String(found.freeSlot ?? 2))}</p>}
             {found && !ready && !found.canProgram && (
               <>
-                <p className="form-note warn" role="status"><Icon n="info" />{found.slots[1].configured ? t.ykSlotUsed : t.ykOld}</p>
+                <p className="form-note warn" role="status"><Icon n="info" />{found.tooOld ? t.ykOld : t.ykSlotUsed}</p>
                 <button type="button" className="yk-help-toggle" aria-expanded={help} onClick={() => setHelp(h => !h)}>
                   <Icon n="chevron_right" />{t.ykHelp}
                 </button>

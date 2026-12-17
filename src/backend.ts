@@ -82,8 +82,11 @@ export type BrowserAsk =
 export interface YubikeyDetected {
   serial: number; name?: string; firmware: string;
   slots: { slot: number; configured: boolean; hmac: boolean }[];
-  /** slot 2 is free: the app may set it up */
+  /** a slot is free: the app may set it up (freeSlot: which one, 2 first) */
   canProgram: boolean;
+  freeSlot?: number | null;
+  /** firmware without challenge-response */
+  tooOld: boolean;
 }
 export interface PasskeyEntry { vault: string; uuid: string; title: string; username: string }
 
@@ -112,7 +115,8 @@ export interface Backend {
   /** the one YubiKey plugged in: which slots are in use and which answer challenge-response. Throws "yubikey:…" */
   yubikeyDetect(): Promise<YubikeyDetected>;
   /** write an HMAC-SHA1 secret to the empty slot 2 (secret: hex, for a second key); returns the secret */
-  yubikeyProgram(secret?: string): Promise<string>;
+  /** sets up the first free slot (or `slot`, for the second key); returns the recovery code */
+  yubikeyProgram(secret?: string, slot?: number): Promise<{ code: string; slot: number }>;
   /** add (newSlot), change or drop (no newSlot) the YubiKey of an open vault; the password must open it as it is */
   vaultSetYubikey(id: string, password: string, keyfile?: string, oldSlot?: string, newSlot?: string): Promise<void>;
   rename(id: string, name: string): Promise<VaultData>;
@@ -216,7 +220,7 @@ const desktop: Backend = {
   lockAll: () => invoke('vault_lock_all'),
   changeKey: (id, password, keyfile, yubikey) => invoke('vault_change_key', { id, password, keyfile, yubikey }),
   yubikeyDetect: () => invoke('yubikey_detect'),
-  yubikeyProgram: secret => invoke('yubikey_program', { secret }),
+  yubikeyProgram: (secret, slot) => invoke('yubikey_program', { secret, slot }),
   vaultSetYubikey: (id, password, keyfile, oldSlot, newSlot) => invoke('vault_set_yubikey', { id, password, keyfile, oldSlot, newSlot }),
   rename: (id, name) => invoke('vault_rename', { id, name }),
   vaultSettings: vault => invoke('vault_settings_get', { vault }),

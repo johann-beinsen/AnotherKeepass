@@ -303,6 +303,15 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
     if action.starts_with("passkeys-") {
         note_passkey(&action, p, &result);
     }
+    if action == "set-login" {
+        // the site and how it ended, never the user name or password
+        let site = p["url"].as_str().and_then(|u| url::Url::parse(u).ok()).and_then(|u| u.host_str().map(String::from)).unwrap_or_default();
+        let what = if p["uuid"].as_str().is_some_and(|u| !u.is_empty()) { "update" } else { "new" };
+        match &result {
+            Ok(_) => log::info!("set-login {site} ({what}): saved"),
+            Err(code) => log::warn!("set-login {site} ({what}): error {code}"),
+        }
+    }
 
     match result {
         Ok(m) => reply(&action, &cbox, &nonce, m),
@@ -438,7 +447,11 @@ fn cd_item(s: String) -> CustomDataItem {
 
 /// Persist a vault after a browser change and refresh the UI.
 fn save_and_notify(host: &dyn Host, id: &str, v: &mut OpenVault) -> Result<(), u32> {
-    v.persist().map_err(|_| E_CANCELLED_OR_DENIED)?;
+    v.persist().map_err(|e| {
+        // e.g. the YubiKey of the vault is not plugged in, or the file cannot be written
+        log::warn!("browser change not saved: {e}");
+        E_CANCELLED_OR_DENIED
+    })?;
     host.vault_changed(v.listing(id));
     Ok(())
 }

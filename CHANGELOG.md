@@ -23,6 +23,11 @@
   American Express), expiry as MM/YY with the slash set by itself (no month 13), CVC and PIN only
   digits (CVC three, four for American Express), IBAN in groups of four, port only digits. Pasted
   text is cleaned the same way; saved values are left alone until edited.
+- **YubiKey setup picks a free slot by itself:** slot 2 first, else slot 1. If both are in use,
+  the app says so and overwrites neither.
+- **Fixed: saving a new login from the browser could fail** when another vault had become the
+  active one since the page was loaded. The log now says for each save from the browser whether
+  it worked and, if not, why (no user names or passwords).
 - **The log says how each passkey request ended** (site and error code, no keys), so a request
   that ends in the browser's own dialog can be traced.
 - **Linux stays a preview.** Some features depend on Windows interfaces (Windows Hello, the

@@ -710,3 +710,21 @@ fn count_logins_for_the_icon() {
     assert_eq!(count(&mut s, "https://nowhere.test/")["count"], 0);
     assert!(count_logins(&host, &mut Session::default(), &json!({ "url": "https://github.com/" })).is_err(), "needs a connection");
 }
+
+/// A new login from a session that never ran test-associate on the active vault (the active vault
+/// changed, or the session is new) is saved when its keys are known there; unknown keys are not.
+#[test]
+fn new_login_with_known_keys_needs_no_test_associate() {
+    let (vaults, vid) = test_vault();
+    let host = TestHost { vaults, prefs: BrowserPrefs { enabled: true, ..Default::default() }, answer_access: true };
+    let mut s = Session { client: Some(SecretKey::generate(&mut OsRng).public_key()), client_b64: "k".into(), ..Session::default() };
+    associate(&host, &mut s, &json!({ "key": "k", "idKey": "browser-key" })).unwrap();
+    let login = |keys: Value| {
+        let mut fresh = Session { associated: true, ..Session::default() };
+        set_login(&host, &mut fresh, &json!({ "url": "https://shop.test/login", "login": "me", "password": "pw1", "keys": keys }))
+    };
+    assert!(login(json!([{ "id": "test-browser", "key": "other" }])).is_err());
+    assert!(login(json!([{ "id": "test-browser", "key": "browser-key" }])).is_ok());
+    let map = host.vaults.0.lock().unwrap();
+    assert!(map[&vid].db().iter_all_entries().any(|e| e.get_username() == Some("me")));
+}

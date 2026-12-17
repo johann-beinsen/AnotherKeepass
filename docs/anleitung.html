@@ -170,7 +170,7 @@
         <ol>
           <li>Tresor öffnen, dann <strong>Einstellungen → Sicherheit</strong>. Unter <strong>YubiKey</strong> beim Tresor auf <strong>Einrichten</strong> klicken.</li>
           <li>Einen YubiKey einstecken und <strong>YubiKey suchen</strong> drücken.</li>
-          <li>Antwortet schon ein Slot auf Challenge-Response (etwa für KeePassXC eingerichtet), wird er so benutzt, wie er ist. Ist <strong>Slot 2</strong> frei, richtet die App ihn selbst ein (ohne Berührung). Einen belegten Slot überschreibt sie nie.</li>
+          <li>Antwortet schon ein Slot auf Challenge-Response (etwa für KeePassXC eingerichtet), wird er so benutzt, wie er ist. Sonst sucht die App einen freien Slot (zuerst Slot 2, dann Slot 1) und richtet ihn selbst ein (ohne Berührung). Einen belegten Slot überschreibt sie nie; sind beide belegt, sagt sie das.</li>
           <li>Hat die App den Slot eingerichtet, zeigt sie <strong>nur dieses eine Mal</strong> einen Wiederherstellungscode. Schreib ihn auf und bewahre ihn sicher auf. Am besten richtest du gleich einen zweiten YubiKey mit demselben Code ein.</li>
           <li>Mit dem Master-Passwort bestätigen. Ab jetzt braucht der Tresor den YubiKey. Die App öffnet ihn zur Kontrolle noch einmal; klappt das nicht, bleibt der alte Schlüssel erhalten.</li>
         </ol>

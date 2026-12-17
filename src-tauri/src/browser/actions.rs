@@ -410,8 +410,9 @@ pub(super) fn set_login(host: &dyn Host, s: &mut Session, p: &Value) -> ActionRe
     let password = p["password"].as_str().unwrap_or_default().to_string();
     let vid = active_id(host).ok_or(E_DB_NOT_OPENED)?;
     let existing = p["uuid"].as_str().filter(|u| !u.is_empty());
-    // a new login goes into the active vault: only if this client was associated with that one
-    if existing.is_none() && !s.vaults.contains(&vid) {
+    // a new login goes into the active vault: only if this client is known there (by this session's
+    // test-associate, the vault file or the app's list; the active vault may have changed since)
+    if existing.is_none() && !allowed_vaults(host, s, p).contains(&vid) {
         return Err(E_ASSOCIATION_FAILED);
     }
 
