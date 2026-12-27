@@ -1,5 +1,14 @@
 # AnotherKeepass
 
+KeePass the way you’d expect it today. Browser autofill, passkeys, no account, and your file
+stays with you.
+
+**[Microsoft Store](https://apps.microsoft.com/detail/9PCKF146N4SV)** ·
+**[Download](https://github.com/johann-beinsen/AnotherKeepass/releases/latest)** ·
+**[Website](https://johann-beinsen.github.io/AnotherKeepass/en/)**
+
+![Main window of AnotherKeepass in the dark theme](docs/img/app-dark.webp)
+
 KeePass-compatible desktop password manager (KDBX 4) with a Material 3 Expressive UI.
 Tauri 2 + Rust (`keepass` crate) + React/TypeScript.
 
@@ -21,10 +30,10 @@ How the code is organised: [ARCHITECTURE.md](ARCHITECTURE.md). How to contribute
 ## No warranty
 
 AnotherKeepass is a free, non-commercial hobby project by one person. It is provided as is,
-without warranty of any kind (see sections 15 and 16 of the [license](LICENSE)). There has
-been no external security audit yet, and bugs that lose data cannot be ruled out: keep backups
-of your vaults and of your master password, key file and spare YubiKey. Please report security
-problems privately as described in [SECURITY.md](SECURITY.md). Details:
+without warranty of any kind (see sections 15 and 16 of the [license](LICENSE)). It is built
+with AI, there has been no external security audit yet, and bugs that lose data cannot be ruled
+out: keep backups of your vaults and of your master password, key file and spare YubiKey.
+Please report security problems privately as described in [SECURITY.md](SECURITY.md). Details:
 [warranty and liability](https://johann-beinsen.github.io/AnotherKeepass/en/privacy.html#liability).
 
 ## Develop

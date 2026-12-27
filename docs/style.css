@@ -416,6 +416,8 @@ svg.blob { display: block; height: auto; aspect-ratio: 1; }
 
 .intro { padding: clamp(24px, 4vw, 56px) 0 clamp(40px, 5vw, 72px); }
 .intro-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+/* the name must fit its column, or the screenshot covers it */
+.intro .h-page { font-size: clamp(2.2rem, 4.4vw, 3.8rem); }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .intro-shot { margin: 0; }
 .intro-shot figcaption { margin-top: 12px; font-size: .9rem; color: var(--ink-soft); }
