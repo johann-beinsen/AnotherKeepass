@@ -3,7 +3,7 @@
 #   flatpak-builder --user --install --force-clean build flatpak/app.anotherkeepass.desktop.yml
 id: app.anotherkeepass.desktop
 runtime: org.gnome.Platform
-runtime-version: '47'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 command: anotherkeepass
 finish-args:
