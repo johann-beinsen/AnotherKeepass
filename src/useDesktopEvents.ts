@@ -20,15 +20,16 @@ export function useDesktopEvents({ t, settings, notify, open, vault, items, desk
   useEffect(() => backend.on<BrowserAsk>('akp-browser-ask', a => setAsk(a)), [setAsk]);
   // nobody answered within two minutes: Rust gave up on it, so the dialog goes too
   useEffect(() => backend.on<number>('akp-browser-ask-gone', id => setAsks(q => q.filter(a => a.id !== id))), []);
-  useEffect(() => backend.on<string>('akp-sync-problem', e => notify(`${t.syncProblem}: ${e}`, true)), [t.syncProblem, notify]);
+  useEffect(() => backend.on<string>('akp-sync-problem', e => notify(`${t.syncProblem}: ${e}`, true, null, t.close)), [t.syncProblem, t.close, notify]);
   useEffect(() => backend.on('akp-vault-reloaded', () => notify(t.vaultReloaded)), [t.vaultReloaded, notify]);
   // a copy left by a failed save was merged back in when the vault opened
   useEffect(() => backend.on('akp-unsaved-recovered', () => notify(t.unsavedRecovered)), [t.unsavedRecovered, notify]);
-  // saving runs in the background (Rust); a failed save still has to reach the user
-  useEffect(() => backend.on<string>('akp-save-failed', e => notify(`${t.saveError}: ${e}`, true)), [t.saveError, notify]);
+  // saving runs in the background (Rust); a failed save still has to reach the user: Rust brings
+  // the window up, and the notice stays until it is closed
+  useEffect(() => backend.on<string>('akp-save-failed', e => notify(`${t.saveError}: ${e}`, true, null, t.close)), [t.saveError, t.close, notify]);
 
   // auto-type errors come from Rust (the picker is the quick access window)
-  useEffect(() => backend.on<string>('akp-autotype-error', e => notify(`${t.autoTypeError}: ${e}`, true)), [t.autoTypeError, notify]);
+  useEffect(() => backend.on<string>('akp-autotype-error', e => notify(`${t.autoTypeError}: ${e}`, true, null, t.close)), [t.autoTypeError, t.close, notify]);
 
   // auto-lock after inactivity
   useEffect(() => {

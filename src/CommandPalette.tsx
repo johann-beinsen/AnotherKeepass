@@ -17,6 +17,8 @@ export interface PaletteItem {
   alt?: () => void;
   /** Shift+Enter */
   shift?: () => void;
+  /** Ctrl+T */
+  totp?: () => void;
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -53,6 +55,7 @@ export function CommandPalette({ items, placeholder, hints, empty, onClose, auto
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(shown.length - 1, s + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel(s => Math.max(0, s - 1)); }
     else if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 't' && shown[sel]?.totp) { e.preventDefault(); shown[sel].totp!(); }
     else if (e.key === 'Enter') {
       e.preventDefault();
       const it = shown[sel];

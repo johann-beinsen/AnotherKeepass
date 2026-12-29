@@ -47,6 +47,12 @@
   "noLogins": {
     "message": "Aucun identifiant pour cette page."
   },
+  "searchInApp": {
+    "message": "Rechercher dans AnotherKeepass"
+  },
+  "searchTooOld": {
+    "message": "Cela nécessite une version plus récente d’AnotherKeepass."
+  },
   "fill": {
     "message": "Remplir"
   },

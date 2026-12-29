@@ -1,5 +1,5 @@
 // The quick access window (?quick=1): search all unlocked vaults, Enter copies the password,
-// Shift+Enter the username, Ctrl+Enter types the login via Auto-Type, Esc or a click outside closes.
+// Shift+Enter the username, Ctrl+T the one-time code, Ctrl+Enter types the login via Auto-Type, Esc or a click outside closes.
 // The global Auto-Type opens it as picker: matching entries first, Enter types.
 import { applyLook } from './schemes';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,7 +17,7 @@ const readSettings = () => {
 const hide = () => invoke('quick_hide');
 
 export default function QuickApp() {
-  const [vaults, setVaults] = useState<VaultData[]>([]);
+  const [vaults, setVaults] = useState<VaultData[] | null>(null); // null: still loading
   const [pick, setPick] = useState<AutoTypePick | null>(null);
   const settings = readSettings();
   const t = strings[(settings.lang ?? 'en') as Lang];
@@ -50,6 +50,9 @@ export default function QuickApp() {
   }, []);
 
   const items: PaletteItem[] = useMemo(() => {
+    if (!vaults) return [];
+    // locked while the window was open: Enter unlocks, then the search comes back
+    if (!vaults.length) return [{ id: 'unlock', icon: 'lock_open', label: t.unlock, sub: t.quickLocked, run: () => invoke('quick_unlock_first') }];
     const all = vaults.flatMap(v => v.items.filter(i => !i.trashed).map(raw => ({ it: rawToItem(raw, v), v })));
     const order = new Map(sortItems(all.map(x => x.it), 'used').map((it, n) => [it.vault + it.id, n]));
     // Auto-Type: the entries matching the window first, with their own sequence
@@ -62,6 +65,7 @@ export default function QuickApp() {
         await backend.copy(v.id, it.id, field, false, clearAfter);
         hide();
       };
+      const totp = it.fields.find(f => f.kind === 'totp' && f.raw);
       const type = () => { hide(); backend.autotypePerform(v.id, it.id, seq.get(v.id + it.id)?.[1] ?? null); };
       return {
         id: v.id + it.id,
@@ -73,23 +77,27 @@ export default function QuickApp() {
         run: pick ? type : copy('Password'),
         shift: copy('UserName'),
         alt: pick ? copy('Password') : type,
+        totp: totp && (async () => { await backend.copy(v.id, it.id, totp.raw!, true, clearAfter); hide(); }),
       };
     });
   }, [vaults, pick, t, clearAfter]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const totpHint = items.some(i => i.totp) ? [{ keys: 'Ctrl T', label: t.totp, icon: 'timer' }] : [];
   return (
     // the window is larger than the panel (shadow); a click on that margin counts as outside
     <div className="quick" onMouseDown={e => { if (e.target === e.currentTarget) hide(); }}>
-      <CommandPalette items={items} onClose={hide} autoFocusKey={pick} empty={vaults.length ? t.noItems : t.quickLocked}
+      <CommandPalette items={items} onClose={hide} autoFocusKey={pick} empty={vaults?.length === 0 ? t.quickLocked : t.noItems}
         placeholder={pick ? `${t.autoTypePick} ${pick.windowTitle || '…'}` : t.quickSearch}
-        hints={pick ? [
+        hints={!vaults?.length ? undefined : pick ? [
           { keys: '↵', label: t.autoType, icon: 'keyboard' },
           { keys: '⇧ ↵', label: t.username, icon: 'person' },
           { keys: 'Ctrl ↵', label: t.password, icon: 'key' },
+          ...totpHint,
         ] : [
           { keys: '↵', label: t.password, icon: 'key' },
           { keys: '⇧ ↵', label: t.username, icon: 'person' },
           { keys: 'Ctrl ↵', label: t.autoType, icon: 'keyboard' },
+          ...totpHint,
         ]} />
     </div>
   );

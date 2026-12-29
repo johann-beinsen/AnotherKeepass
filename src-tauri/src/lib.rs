@@ -68,6 +68,7 @@ pub fn run() {
             vault::bw_sign_out,
             quick::vaults_listing,
             quick::quick_hide,
+            quick::quick_unlock_first,
             quick::quick_pick,
             transfer::vault_export_csv,
             transfer::vault_save_copy,
@@ -159,6 +160,7 @@ pub fn run() {
             {
                 log::warn!("{e}");
             }
+            desktop::watch_errors(handle);
             desktop::create_tray(handle, &prefs)?;
             for p in autotype::register_shortcuts(handle, &prefs.at_shortcut, &prefs.quick_shortcut) {
                 log::warn!("{p}");

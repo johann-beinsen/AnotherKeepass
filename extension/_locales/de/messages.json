@@ -47,6 +47,12 @@
   "noLogins": {
     "message": "Keine Logins für diese Seite."
   },
+  "searchInApp": {
+    "message": "In AnotherKeepass suchen"
+  },
+  "searchTooOld": {
+    "message": "Dafür braucht es eine neuere Version von AnotherKeepass."
+  },
   "fill": {
     "message": "Ausfüllen"
   },

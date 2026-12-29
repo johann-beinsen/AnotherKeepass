@@ -1,5 +1,5 @@
-// Content script: a small button inside recognised fields (fields.ts) and, on focus, a list
-// right under the field: logins ("Sign in as …"), a generated password in sign-up forms,
+// Content script: a small button in the first recognised field of a form (fields.ts) and, on
+// focus of any of them, a list right under the field: logins ("Sign in as …"), a generated password in sign-up forms,
 // two-factor codes, cards, addresses. After a login form is sent, the top frame shows a bar
 // "Save login?" / "Update password?".
 // Everything the page could see lives in a closed shadow root in the top layer (popover), so
@@ -28,16 +28,13 @@ import { DEFAULTS, loadOptions } from './options';
   const EASE = 'cubic-bezier(.2, 0, 0, 1)';
   const CSS = `
     :host { all: initial; }
-    .btn { position: fixed; z-index: 2147483646; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9px;
-      display: grid; place-items: center; cursor: pointer; background: #8f4c21; color: #fff;
-      box-shadow: 0 1px 2px #0003, 0 2px 8px #8f4c2144;
-      transition: transform .16s ${EASE}, box-shadow .16s ${EASE}, background-color .16s ${EASE};
+    .btn { position: fixed; z-index: 2147483646; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+      background: none; cursor: pointer; opacity: .92;
+      transition: transform .16s ${EASE}, opacity .16s ${EASE};
       animation: pop .22s ${EASE} both; }
-    .btn:hover { transform: scale(1.1); background: #a2592b; box-shadow: 0 1px 2px #0003, 0 4px 14px #8f4c2166; }
-    .btn:active { transform: scale(.93); }
-    .btn svg { width: 15px; height: 15px; fill: currentColor; }
-    .btn b { position: absolute; right: -5px; top: -6px; min-width: 15px; height: 15px; border-radius: 8px; padding: 0 3px;
-      box-sizing: border-box; font: 700 10px/15px system-ui, sans-serif; text-align: center; background: #ffb68b; color: #512400; }
+    .btn:hover { opacity: 1; transform: scale(1.08); }
+    .btn:active { transform: scale(.94); }
+    .btn svg { display: block; width: 100%; height: 100%; }
     .menu, .bar { position: fixed; inset: auto; margin: 0; padding: 6px; border: 0; border-radius: 20px; box-sizing: border-box;
       background: #221d18; color: #ece0d4; font: 14px/1.35 system-ui, "Segoe UI", sans-serif;
       box-shadow: 0 1px 2px #0006, 0 14px 36px #0007, inset 0 0 0 1px #ffffff14;
@@ -81,7 +78,7 @@ import { DEFAULTS, loadOptions } from './options';
     .glow { position: fixed; z-index: 2147483646; pointer-events: none; box-sizing: border-box;
       box-shadow: 0 0 0 3px #d9814a66, 0 0 20px 2px #d9814a55; animation: glow 1s ${EASE} both; }
     @keyframes rise { from { opacity: 0; transform: translateY(5px); } }
-    @keyframes pop { from { opacity: 0; transform: scale(.6); } }
+    @keyframes pop { from { opacity: 0; transform: scale(.8); } }
     @keyframes glow { 0% { opacity: 0; transform: scale(.985); } 22% { opacity: 1; transform: none; } 100% { opacity: 0; } }
     @media (prefers-color-scheme: light) {
       .menu, .bar { background: #fff8f3; color: #1f1b16; box-shadow: 0 1px 2px #0002, 0 14px 36px #0002, inset 0 0 0 1px #0000000f; }
@@ -105,6 +102,10 @@ import { DEFAULTS, loadOptions } from './options';
     dice: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z',
   };
   const svg = (name: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+  /** the app's own icon (src-tauri/icon.svg) without the thin ring, which blurs at this size */
+  const MARK = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><circle cx="512" cy="512" r="512" fill="#3a2a1e"/>'
+    + '<path fill="#ffb68b" d="M512 190l262 102v212c0 172-112 297-262 350-150-53-262-178-262-350V292z"/>'
+    + '<path fill="#3a2a1e" d="M512 400a80 80 0 0 1 38 150l22 130H452l22-130a80 80 0 0 1 38-150z"/></svg>';
   const KIND: Record<Group, ListKind> = { login: 'login', new: 'new', otp: 'otp', card: 'card', identity: 'identity' };
   const HEAD: Record<ListKind, string> = { login: 'signInAs', new: 'strongPassword', otp: 'otpHead', card: 'payWith', identity: 'fillAddress' };
   const BTN_ICON: Record<ListKind, string> = { login: 'key', new: 'dice', otp: 'timer', card: 'card', identity: 'person' };
@@ -175,27 +176,40 @@ import { DEFAULTS, loadOptions } from './options';
   document.addEventListener('toggle', e => { if ((e as ToggleEvent).newState === 'open' && open) raise(); }, true);
   document.addEventListener('fullscreenchange', () => { if (open) close(); });
 
-  // ---- the button in each field
-  function scan() {
-    hits = classify();
-    for (const [el, b] of buttons) if (!opt.icon || !kindOf(el) || !el.isConnected) { b.remove(); buttons.delete(el); }
+  // ---- the button in the field
+  /** Where the button goes: the topmost field of each kind in a form, one is enough to reach the
+   *  list. Only fields it fits in (no code cells, split card numbers or selects). */
+  function buttonFields(): Set<Control> {
+    const first = new Map<HTMLFormElement | null, Map<ListKind, Control>>();
     for (const el of hits.keys()) {
       const kind = kindOf(el);
-      if (!kind) continue;
-      if (!listed.has(el)) {
-        listed.add(el);
-        el.addEventListener('focus', () => { if (!filling && opt.autoList && kindOf(el)) show(el, false); });
-        el.addEventListener('keydown', e => onKey(e as KeyboardEvent));
-        el.addEventListener('input', e => onInput(e));
-      }
-      // a button only where it fits (not in code cells, split card numbers or selects)
-      if (!opt.icon || buttons.has(el) || el instanceof HTMLSelectElement || el.getBoundingClientRect().width < 100) continue;
+      if (!opt.icon || !kind || el instanceof HTMLSelectElement || el.getBoundingClientRect().width < 100) continue;
+      const kinds = first.get(el.form) ?? new Map<ListKind, Control>();
+      first.set(el.form, kinds);
+      const other = kinds.get(kind);
+      if (!other || el.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) kinds.set(kind, el);
+    }
+    return new Set([...first.values()].flatMap(kinds => [...kinds.values()]));
+  }
+  function scan() {
+    hits = classify();
+    const wanted = buttonFields();
+    for (const [el, b] of buttons) if (!wanted.has(el)) { b.remove(); buttons.delete(el); }
+    for (const el of hits.keys()) {
+      if (!kindOf(el) || listed.has(el)) continue;
+      listed.add(el);
+      el.addEventListener('focus', () => { if (!filling && opt.autoList && kindOf(el)) show(el, false); });
+      el.addEventListener('keydown', e => onKey(e as KeyboardEvent));
+      el.addEventListener('input', e => onInput(e));
+    }
+    for (const el of wanted) {
+      if (buttons.has(el)) continue;
       const b = document.createElement('button');
       b.className = 'btn';
       b.tabIndex = -1;
       b.title = 'AnotherKeepass';
       b.setAttribute('aria-label', 'AnotherKeepass');
-      b.innerHTML = svg(BTN_ICON[kind]);
+      b.innerHTML = MARK;
       b.addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the field
       b.addEventListener('click', e => {
         if (!e.isTrusted) return;
@@ -209,15 +223,7 @@ import { DEFAULTS, loadOptions } from './options';
       buttons.set(el, b);
     }
     if (buttons.size || hits.size) attach();
-    badge();
     place();
-  }
-  function badge() {
-    const n = lists.get('login')?.items?.length ?? 0;
-    for (const [el, b] of buttons) {
-      b.querySelector('b')?.remove();
-      if (n && kindOf(el) === 'login') b.append(Object.assign(document.createElement('b'), { textContent: String(n) }));
-    }
   }
   function place() {
     for (const [ring, el] of glows) {
@@ -228,8 +234,12 @@ import { DEFAULTS, loadOptions } from './options';
       const r = el.getBoundingClientRect();
       // no button floating over whatever covers the field (a sticky header, an overlay)
       b.style.display = r.bottom > 0 && r.top < innerHeight && r.width > 0 && !covered(el, host) ? '' : 'none';
-      b.style.left = `${r.right - 30}px`;
-      b.style.top = `${r.top + (r.height - 24) / 2}px`;
+      // grows with the field, with the same air to the right as above and below (at most 10 px)
+      const size = Math.min(24, Math.max(16, Math.round(r.height * 0.55)));
+      const air = Math.max(4, Math.min(10, (r.height - size) / 2));
+      b.style.width = b.style.height = `${size}px`;
+      b.style.left = `${r.right - size - air}px`;
+      b.style.top = `${r.top + (r.height - size) / 2}px`;
     }
     if (open && menu.matches(':popover-open')) {
       const r = open.getBoundingClientRect();
@@ -287,7 +297,7 @@ import { DEFAULTS, loadOptions } from './options';
       if (!p) {
         p = send<ListReply>({ type: 'list', kind }).catch((): ListReply => ({ state: 'offline' }));
         loading.set(kind, p);
-        p.then(r => { lists.set(kind, r); loading.delete(kind); badge(); });
+        p.then(r => { lists.set(kind, r); loading.delete(kind); });
       }
       await p;
     }
@@ -533,7 +543,6 @@ import { DEFAULTS, loadOptions } from './options';
     if (msg?.type === 'locked' || msg?.type === 'unlocked' || msg?.type === 'reset') {
       // vault locked or unlocked, app gone, a login saved: fetch the lists again
       lists.clear();
-      badge();
       if (open && menu.matches(':popover-open')) show(open, true);
     } else if (msg?.type === 'savePending') {
       offerSave();

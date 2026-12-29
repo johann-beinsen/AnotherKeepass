@@ -25,6 +25,7 @@ export type Request =
   | { type: 'copy'; text: string; secret: boolean }
   | { type: 'totp'; uuid: string }
   | { type: 'lock' }
+  | { type: 'search' }
   | { type: 'list'; kind: ListKind }
   | { type: 'pick'; kind: ListKind; uuid: string; token: string }
   | { type: 'capture'; username: string; password: string }
@@ -56,7 +57,7 @@ const FRESH = 2 * 60_000;
 
 /** The popup (an extension page, not in a tab) — content scripts always come with a tab. */
 const fromExtension = (s: Sender) => !s.tab && (s.url ?? '').startsWith(chrome.runtime.getURL(''));
-const EXTENSION_ONLY = new Set<Request['type']>(['logins', 'fill', 'copy', 'totp', 'lock', 'neverSave', 'forgetNever', 'offSites', 'setSite']);
+const EXTENSION_ONLY = new Set<Request['type']>(['logins', 'fill', 'copy', 'totp', 'lock', 'search', 'neverSave', 'forgetNever', 'offSites', 'setSite']);
 
 chrome.runtime.onMessage.addListener((msg: Request, sender: Sender, reply) => {
   if (EXTENSION_ONLY.has(msg?.type) && !fromExtension(sender)) { reply(null); return; }
@@ -128,7 +129,7 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
 async function handle(msg: Request, sender: Sender): Promise<unknown> {
   if (msg.type === 'state' || msg.type === 'list' || msg.type === 'site') refreshOptions().catch(() => {});
   switch (msg.type) {
-    case 'state': return link.state(msg.unlock);
+    case 'state': return link.state(msg.unlock ? 'click' : undefined);
     case 'pair': return link.pair().then(async ok => { if (ok) await badgeActiveTabs(); return ok; });
     case 'logins': return link.logins(msg.url);
     case 'fill': return fill(msg.tabId, msg.login);
@@ -138,6 +139,7 @@ async function handle(msg: Request, sender: Sender): Promise<unknown> {
     case 'copy': return link.copy(msg.text, msg.secret);
     case 'totp': return link.totp(msg.uuid);
     case 'lock': return link.lock();
+    case 'search': return link.search();
     case 'list': return list(msg.kind, sender);
     case 'pick': return pick(msg.kind, msg.uuid, msg.token, sender);
     case 'capture': return capture(msg.username, msg.password, sender);
@@ -290,7 +292,7 @@ async function saveAnswer(answer: 'save' | 'later' | 'never', sender: Sender): P
   if (state === 'locked') {
     // "Save" with the vault locked: the app comes up for unlocking, then the save goes on
     const wait = unlocked(120_000);
-    await link.state(true);
+    await link.state('need');
     if (await wait) state = await link.state();
   }
   if (state !== 'ready') return false;
@@ -349,7 +351,7 @@ chrome.commands.onCommand.addListener(async command => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url?.startsWith('http')) return;
   if ((await chrome.tabs.sendMessage(tab.id, { type: 'command' }).catch(() => false)) === true) return;
-  if ((await link.state(true)) !== 'ready') { chrome.action.openPopup?.().catch(() => {}); return; }
+  if ((await link.state('need')) !== 'ready') { chrome.action.openPopup?.().catch(() => {}); return; }
   const logins = await link.logins(tab.url);
   if (logins?.[0]) await fill(tab.id, logins[0]);
 });

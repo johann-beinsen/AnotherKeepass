@@ -305,6 +305,7 @@ fn trigger<R: Runtime>(app: &AppHandle<R>, hwnd: Option<isize>, title: &str) {
     }
     if app.state::<Vaults>().0.lock().map(|m| m.is_empty()).unwrap_or(true) {
         // locked: unlock first, then after_unlock() continues with this window
+        crate::quick::forget_waiting();
         if let Ok(mut p) = PENDING.lock() {
             *p = Some((hwnd, title.to_string()));
         }
@@ -368,6 +369,13 @@ pub fn perform<R: Runtime>(app: &AppHandle<R>, vault: &str, id: &str, sequence: 
         desktop::lock_all(app);
     }
     Ok(())
+}
+
+/// Quick search was asked for instead: of two requests made while locked, the last one counts.
+pub fn forget_waiting() {
+    if let Ok(mut p) = PENDING.lock() {
+        *p = None;
+    }
 }
 
 /// A vault was unlocked: finish an Auto-Type that was waiting for it.

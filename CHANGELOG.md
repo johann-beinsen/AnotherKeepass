@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0
+
+- **Quick search opens after unlocking.** Pressed with every vault locked, the shortcut brings up
+  the app as before; once unlocked, the search now follows by itself and the app's window goes
+  back to where it was.
+- **Quick search: Ctrl+T copies the one-time code.**
+- **Fixed: an open quick search kept showing entry names** when the app locked itself meanwhile.
+- **Errors no longer go unseen in the background.** A failed save or Auto-Type brings the app to
+  the front, but only once you have not typed or moved the mouse for two seconds. These notices and a
+  failed Vaultwarden sync stay on screen until you close them.
+- **Extension: "Search in AnotherKeepass"** in the popup when there is no login for the page. It
+  opens the app's quick search; the extension learns nothing about other entries.
+- **Extension: "Unlock" always brings the running app to the front**, also with "Ask to unlock
+  when the browser needs a login" turned off.
+- **Extension: one quiet icon per form.** The app's icon sits only in the first field, sized to
+  fit it, instead of a coloured button in every field. The number of logins is on the toolbar icon.
+  The list still opens in the other fields.
+
 ## 1.0.0
 
 - **Settings > Browser and filling links to Firefox Add-ons** next to the Chrome Web Store.

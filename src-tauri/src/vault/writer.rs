@@ -12,7 +12,6 @@ use std::{
 };
 
 use keepass::{Database, DatabaseKey};
-use tauri::Emitter;
 
 use super::R;
 
@@ -113,7 +112,7 @@ fn run(path: PathBuf) {
                     }
                 });
                 if let Some(app) = APP.get() {
-                    let _ = app.emit("akp-save-failed", e);
+                    let _ = tauri::Emitter::emit(app, "akp-save-failed", e);
                 }
             }
         }

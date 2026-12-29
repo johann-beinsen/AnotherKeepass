@@ -170,7 +170,8 @@ export interface Backend {
   /** false: not installable through the updater (open the release page) */
   updateInstall(): Promise<boolean>;
   /** minimizes only if the browser/Auto-Type asked for the unlock */
-  windowAfterUnlock(): Promise<void>;
+  /** the window goes back out of the way if something else asked for the unlock (`minimize`: the setting) */
+  windowAfterUnlock(minimize: boolean): Promise<void>;
   autotypePerform(vault: string, id: string, sequence: string | null): Promise<void>;
   autotypeEntry(vault: string, id: string): Promise<void>;
   /** desktop events from Rust (lock, auto-type); no-op in the browser demo */
@@ -260,7 +261,7 @@ const desktop: Backend = {
   updateCheck: beta => invoke('update_check', { beta }),
   updateInstall: () => invoke('update_install'),
   updateDownload: auto => invoke('update_download', { auto }),
-  windowAfterUnlock: () => invoke('window_after_unlock'),
+  windowAfterUnlock: minimize => invoke('window_after_unlock', { minimize }),
   autotypePerform: (vault, id, sequence) => invoke('autotype_perform', { vault, id, sequence }),
   autotypeEntry: (vault, id) => invoke('autotype_entry', { vault, id }),
   browserAnswer: (id, answer) => invoke('browser_answer', { id, answer }),

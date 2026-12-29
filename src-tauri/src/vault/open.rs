@@ -257,8 +257,10 @@ pub fn vault_close(state: tauri::State<'_, Vaults>, id: String) -> R<()> {
 }
 
 #[tauri::command]
-pub fn vault_lock_all(state: tauri::State<'_, Vaults>) -> R<()> {
+pub fn vault_lock_all(app: tauri::AppHandle, state: tauri::State<'_, Vaults>) -> R<()> {
     lock_vaults(&mut *state.0.lock().map_err(|_| "lock")?);
+    // an open quick search must not go on listing entries
+    let _ = tauri::Emitter::emit(&app, "akp-locked", ());
     Ok(())
 }
 

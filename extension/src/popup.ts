@@ -87,7 +87,9 @@ async function render(unlock = false) {
   const logins = await ask<Login[] | null>({ type: 'logins', url: tab.url });
   if (me !== rendering) return;
   if (!logins) return note(t('denied'), button(t('retry'), () => render()));
-  if (!logins.length) return note(t('noLogins'));
+  if (!logins.length) return note(t('noLogins'), button(t('searchInApp'), async () => {
+    if (await ask<boolean>({ type: 'search' })) window.close(); else note(t('searchTooOld'));
+  }));
   const tabId = tab.id;
   show(el('ul', { className: 'logins' }, ...logins.map((l, i) => {
     const li = row(tabId, l);

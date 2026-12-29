@@ -13,7 +13,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use tauri::{
-    AppHandle, Emitter, Manager, Runtime, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Listener, Manager, Runtime, WebviewWindow, WindowEvent,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -244,8 +244,9 @@ pub fn show_for_unlock<R: Runtime>(app: &AppHandle<R>) {
 }
 
 #[tauri::command]
-pub fn window_after_unlock(app: AppHandle) {
-    if UNLOCK_REQUESTED.swap(false, Ordering::Relaxed) {
+pub fn window_after_unlock(app: AppHandle, minimize: bool) {
+    let requested = UNLOCK_REQUESTED.swap(false, Ordering::Relaxed);
+    if !crate::quick::after_unlock(&app) && requested && minimize {
         window_minimize(app);
     }
 }
@@ -279,6 +280,51 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+}
+
+/// Errors the user would miss while another program is in front bring the window up. Listening
+/// (instead of a call from the writer) keeps window code out of the vault code: linked in there,
+/// the unit tests no longer start on Windows.
+pub fn watch_errors<R: Runtime>(app: &AppHandle<R>) {
+    for event in ["akp-save-failed", "akp-autotype-error"] {
+        let handle = app.clone();
+        app.listen_any(event, move |_| show_in_pause(&handle));
+    }
+}
+
+/// Bring the window up, but only in a pause: what is being typed elsewhere must never end up in it.
+fn show_in_pause<R: Runtime>(app: &AppHandle<R>) {
+    const PAUSE_MS: u32 = 2000;
+    static COMING: AtomicBool = AtomicBool::new(false);
+    if COMING.swap(true, Ordering::SeqCst) {
+        return; // already waiting for a pause
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        while input_idle_ms() < PAUSE_MS {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        COMING.store(false, Ordering::SeqCst);
+        if !main_window(&app).is_some_and(|w| w.is_focused().unwrap_or(false)) {
+            show_main(&app);
+        }
+    });
+}
+
+/// Time since the last key press or mouse move, in any program.
+#[cfg(windows)]
+fn input_idle_ms() -> u32 {
+    use windows_sys::Win32::{
+        System::SystemInformation::GetTickCount,
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+    };
+    let mut info = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    unsafe { if GetLastInputInfo(&mut info) == 0 { u32::MAX } else { GetTickCount().wrapping_sub(info.dwTime) } }
+}
+
+#[cfg(not(windows))]
+fn input_idle_ms() -> u32 {
+    u32::MAX
 }
 
 /// Destroy the (hidden) main window and build it again from tauri.conf.json, then show it.

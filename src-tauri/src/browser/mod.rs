@@ -150,6 +150,10 @@ pub trait Host: Send + Sync + 'static {
     fn known_browsers(&self) -> Option<&Browsers> {
         None
     }
+    /// own extension: open the app's quick search. False where there is none.
+    fn show_search(&self) -> bool {
+        false
+    }
     /// entries handed to the extension count as used (KeePass "last access", desktop list)
     fn entry_used(&self, _v: &mut OpenVault, _vault: &str, _id: EntryId) {}
     /// own extension: put text on the clipboard the app's way (no clipboard history; a secret
@@ -270,7 +274,10 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
 
     let open = host.vaults().0.lock().map(|m| !m.is_empty()).unwrap_or(false);
     if !open {
-        if p["triggerUnlock"].as_str() == Some("true") && host.prefs().unlock {
+        // a click on the extension's "Unlock" always brings the window up; the setting is about
+        // the extension asking by itself (shortcut, saving a login)
+        let clicked = p["clicked"].as_str() == Some("true");
+        if p["triggerUnlock"].as_str() == Some("true") && (clicked || host.prefs().unlock) {
             host.show_window();
         }
         return error_reply(&action, E_DB_NOT_OPENED);
@@ -298,6 +305,7 @@ pub fn handle(host: &dyn Host, s: &mut Session, req: &Value) -> Value {
         "akp-get-identities" => list_items(host, s, p, Kind::Identity),
         "akp-get-identity" => get_item(host, s, p, Kind::Identity),
         "akp-copy" => copy(host, s, p),
+        "akp-search" => search(host, s),
         _ => Err(E_INCORRECT_ACTION),
     };
     if action.starts_with("passkeys-") {

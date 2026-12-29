@@ -26,6 +26,19 @@ static PICK: Mutex<Option<Pick>> = Mutex::new(None);
 /// When the window was opened: a focus loss right after that is the focus settling, not a click outside.
 static OPENED: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// The search was asked for with every vault locked: it opens once one is unlocked.
+struct Waiting {
+    since: Instant,
+    /// window the user came from (Ctrl+Enter types there)
+    target: Option<isize>,
+    /// how the main window was before it came up for unlocking
+    hidden: bool,
+    minimized: bool,
+}
+static WAITING: Mutex<Option<Waiting>> = Mutex::new(None);
+/// Unlocked later than this: the user has moved on, no search window out of nowhere.
+const WAIT_MAX: Duration = Duration::from_secs(120);
+
 /// Focus lost: close, unless the window has only just opened.
 pub fn on_blur<R: Runtime>(window: &tauri::Window<R>) {
     let settled = OPENED.lock().ok().and_then(|o| *o).is_none_or(|at| at.elapsed() > Duration::from_millis(400));
@@ -68,7 +81,7 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
         return;
     }
     if app.state::<Vaults>().0.lock().map(|m| m.is_empty()).unwrap_or(true) {
-        desktop::show_for_unlock(app);
+        unlock_first(app, crate::autotype::foreground_hwnd());
         return;
     }
     // remember the window the user came from: Ctrl+Enter types there
@@ -76,6 +89,71 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
         *t = crate::autotype::foreground_hwnd();
     }
     show(app, None);
+}
+
+/// Bring up the main window for unlocking; the search follows (`after_unlock`).
+fn unlock_first<R: Runtime>(app: &AppHandle<R>, target: Option<isize>) {
+    crate::autotype::forget_waiting();
+    let main = desktop::main_window(app);
+    if let Ok(mut w) = WAITING.lock() {
+        *w = Some(Waiting {
+            since: Instant::now(),
+            target,
+            hidden: main.as_ref().is_some_and(|w| !w.is_visible().unwrap_or(true)),
+            minimized: main.as_ref().is_some_and(|w| w.is_minimized().unwrap_or(false)),
+        });
+    }
+    desktop::show_for_unlock(app);
+}
+
+/// Auto-Type was asked for instead: of two requests made while locked, the last one counts.
+pub fn forget_waiting() {
+    if let Ok(mut w) = WAITING.lock() {
+        *w = None;
+    }
+}
+
+/// A vault was unlocked: open the search if it was waiting for that, with the main window back
+/// where it was. False if nothing was waiting.
+pub fn after_unlock(app: &AppHandle) -> bool {
+    let Some(wait) = WAITING.lock().ok().and_then(|mut w| w.take()).filter(|w| w.since.elapsed() < WAIT_MAX) else { return false };
+    if let Ok(mut t) = app.state::<Target>().0.lock() {
+        *t = wait.target;
+    }
+    let app = app.clone();
+    // off the main thread: a window made inside a command would block it
+    std::thread::spawn(move || {
+        if let Some(w) = desktop::main_window(&app) {
+            if wait.hidden {
+                let _ = w.hide();
+            } else if wait.minimized && !desktop::prefs(&app).lock_on_minimize {
+                let _ = w.minimize();
+            }
+        }
+        show(&app, None);
+    });
+    true
+}
+
+/// The browser extension's "Search in AnotherKeepass".
+pub fn search_from_browser<R: Runtime>(app: &AppHandle<R>) {
+    if let Ok(mut t) = app.state::<Target>().0.lock() {
+        *t = crate::autotype::foreground_hwnd().map(owner_window);
+    }
+    show(app, None);
+}
+
+/// The extension's popup is a window of its own that closes right away: take the browser window behind it.
+#[cfg(windows)]
+fn owner_window(hwnd: isize) -> isize {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GA_ROOTOWNER, GetAncestor};
+    let owner = unsafe { GetAncestor(hwnd as _, GA_ROOTOWNER) } as isize;
+    if owner == 0 { hwnd } else { owner }
+}
+
+#[cfg(not(windows))]
+fn owner_window(hwnd: isize) -> isize {
+    hwnd
 }
 
 /// Open the window: plain search, or the Auto-Type picker (target window already remembered).
@@ -109,6 +187,14 @@ pub fn vaults_listing(state: tauri::State<'_, Vaults>) -> Result<Vec<VaultDto>, 
 #[tauri::command]
 pub fn quick_pick() -> Option<Pick> {
     PICK.lock().ok().and_then(|p| p.clone())
+}
+
+/// The vaults were locked while the search was open: Enter there goes on to unlocking.
+#[tauri::command]
+pub fn quick_unlock_first(app: AppHandle) {
+    let target = app.state::<Target>().0.lock().ok().and_then(|t| *t);
+    unlock_first(&app, target);
+    quick_hide(app);
 }
 
 #[tauri::command]

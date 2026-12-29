@@ -51,6 +51,8 @@ export class Link {
   }
 
   private async open(): Promise<boolean> {
+    // one after the other, not all at once: Chromium holds back new sockets for seconds after
+    // failed ones, so trying ports nobody listens on would slow down the one that works
     for (const port of PORTS) {
       const ws = await tryPort(port);
       if (!ws) continue;
@@ -125,9 +127,11 @@ export class Link {
     return r.options && typeof r.options === 'object' ? r.options as Options : null;
   }
 
-  /** Where we stand with the active vault: app reachable, unlocked, paired? */
-  async state(unlock = false): Promise<State> {
-    const h = await this.call('get-databasehash', unlock ? { triggerUnlock: 'true' } : {});
+  /** Where we stand with the active vault: app reachable, unlocked, paired? `unlock` brings a
+   *  locked app to the front: 'click' (the "Unlock" button) always, 'need' (shortcut, saving)
+   *  only if the app's setting allows it. */
+  async state(unlock?: 'click' | 'need'): Promise<State> {
+    const h = await this.call('get-databasehash', unlock ? { triggerUnlock: 'true', ...(unlock === 'click' && { clicked: 'true' }) } : {});
     if (h.errorCode === 'offline' || h.errorCode === 'closed') return 'offline';
     if (h.errorCode === E_DB_NOT_OPENED || typeof h.hash !== 'string') return 'locked';
     const all = await pairings();
@@ -212,6 +216,12 @@ export class Link {
   /** Copies through the app: kept out of the Windows clipboard history, secrets cleared after the app's timeout. */
   async copy(text: string, secret: boolean): Promise<boolean> {
     const r = await this.call('akp-copy', { text, secret, keys: await keys() });
+    return r.success === 'true';
+  }
+
+  /** Opens the app's quick search; false if the app is too old for that. */
+  async search(): Promise<boolean> {
+    const r = await this.call('akp-search');
     return r.success === 'true';
   }
 

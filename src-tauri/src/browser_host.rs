@@ -198,6 +198,10 @@ impl Host for AppHost {
     fn show_window(&self) {
         desktop::show_for_unlock(&self.app);
     }
+    fn show_search(&self) -> bool {
+        crate::quick::search_from_browser(&self.app);
+        true
+    }
     fn entry_used(&self, v: &mut OpenVault, vault: &str, id: keepass::db::EntryId) {
         crate::vault::mark_used(&self.app, v, vault, id);
     }

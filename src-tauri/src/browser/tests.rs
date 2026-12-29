@@ -7,6 +7,11 @@ pub(crate) struct TestHost {
     pub(crate) answer_access: bool,
 }
 
+thread_local! {
+    /// how often the app's window was asked to come up (per test, each runs on its own thread)
+    static SHOWN: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 impl Host for TestHost {
     fn vaults(&self) -> &Vaults {
         &self.vaults
@@ -34,7 +39,9 @@ impl Host for TestHost {
     fn lock_all(&self) {
         self.vaults.0.lock().unwrap().clear();
     }
-    fn show_window(&self) {}
+    fn show_window(&self) {
+        SHOWN.set(SHOWN.get() + 1);
+    }
 }
 
 /// Client side of the protocol, like the extension does it with tweetnacl.
@@ -390,6 +397,13 @@ fn page_options_and_connections() {
     assert_eq!(options["icon"], true);
     assert_eq!(options["submit"], true);
     assert_eq!(options["autoList"], false);
+
+    // "ask to unlock" is off: only a click on the extension's button brings the window up
+    c.call(&host, &mut s, "get-databasehash", json!({}));
+    c.call(&host, &mut s, "get-databasehash", json!({ "triggerUnlock": "true" }));
+    assert_eq!(SHOWN.get(), 0);
+    c.call(&host, &mut s, "get-databasehash", json!({ "triggerUnlock": "true", "clicked": "true" }));
+    assert_eq!(SHOWN.get(), 1);
 }
 
 /// Vault with a card, an old-style identity and a login; an associated own-extension session.
@@ -515,6 +529,10 @@ impl Host for CopyHost {
         self.copied.lock().unwrap().push((text, secret));
         true
     }
+    fn show_search(&self) -> bool {
+        SHOWN.set(SHOWN.get() + 1);
+        true
+    }
 }
 
 #[test]
@@ -537,6 +555,11 @@ fn copy_through_the_app_only_for_the_own_extension() {
     let mut c2 = Client { secret: c.secret.clone(), host_pk: Some(fresh.secret.public_key()) };
     assert_eq!(c2.call(&host, &mut fresh, "akp-copy", json!({ "text": "x", "keys": keys }))["errorCode"], "8");
     assert_eq!(host.copied.lock().unwrap().len(), 2);
+    // the same goes for opening the app's search
+    assert_eq!(c2.call(&host, &mut fresh, "akp-search", json!({}))["errorCode"], "8");
+    assert_eq!(SHOWN.get(), 0);
+    assert_eq!(c.call(&host, &mut s, "akp-search", json!({}))["success"], "true");
+    assert_eq!(SHOWN.get(), 1);
 }
 
 #[test]

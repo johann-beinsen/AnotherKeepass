@@ -47,6 +47,12 @@
   "noLogins": {
     "message": "No hay inicios de sesión para esta página."
   },
+  "searchInApp": {
+    "message": "Buscar en AnotherKeepass"
+  },
+  "searchTooOld": {
+    "message": "Para esto se necesita una versión más reciente de AnotherKeepass."
+  },
   "fill": {
     "message": "Rellenar"
   },

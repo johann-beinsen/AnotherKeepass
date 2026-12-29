@@ -192,6 +192,15 @@ pub(super) fn copy(host: &dyn Host, s: &mut Session, p: &Value) -> ActionResult 
     if host.copy_to_clipboard(text.to_string(), secret) { Ok(Map::new()) } else { Err(E_CANCELLED_OR_DENIED) }
 }
 
+/// The popup found no login for the page: the user looks for it in the app. Nothing goes back.
+pub(super) fn search(host: &dyn Host, s: &mut Session) -> ActionResult {
+    own_extension(s)?;
+    if !s.associated {
+        return Err(E_ASSOCIATION_FAILED);
+    }
+    if host.show_search() { Ok(Map::new()) } else { Err(E_INCORRECT_ACTION) }
+}
+
 /// One full item; asks in the app unless the connection is trusted.
 pub(super) fn get_item(host: &dyn Host, s: &mut Session, p: &Value, kind: Kind) -> ActionResult {
     own_extension(s)?;

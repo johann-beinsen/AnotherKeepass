@@ -188,7 +188,7 @@ export default function App() {
     <ContextMenuProvider t={t}>
       {!Object.keys(open).length
         ? <VaultDialog t={t} known={known} missing={missing} onMissing={p => forget([p])}
-            onOpened={(d, meta) => { opened(d, meta); if (settings.minimizeAfterUnlock) backend.windowAfterUnlock(); }} />
+            onOpened={(d, meta) => { opened(d, meta); backend.windowAfterUnlock(settings.minimizeAfterUnlock); }} />
         : <Vaults t={t} settings={settings} onSettings={update} open={open} known={known}
           onKnown={(path, patch) => setKnown(list => {
             const next = 'forget' in patch ? list.filter(k => k.path !== path) : list.map(k => k.path === path ? { ...k, ...patch } : k);
